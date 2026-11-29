@@ -64,8 +64,12 @@ const Anim = (() => {
   function dessiner(fr, box) {
     const N = fr.noeuds, out = [];
     (fr.cercles || []).forEach(c => { if (c.op > 0.01) out.push(`<circle class="arriere" cx="${c.x}" cy="${c.y}" r="${c.r}" opacity="${c.op.toFixed(2)}"/>`); });
-    // liaisons triées par profondeur (les plus éloignées d'abord)
-    fr.liaisons.slice().sort((a, b) => (a.z || 0) - (b.z || 0)).forEach(l => {
+    // liaisons et étiquettes dessinées ensemble de l'arrière vers l'avant ; une étiquette (avec halo) masque ce qui est derrière elle
+    const objets = fr.liaisons.map(l => ({ l, z: (l.z || 0) - 0.02 })).concat(N.map(n => ({ n, z: n.z || 0 })));
+    objets.sort((a, b) => a.z - b.z);
+    objets.forEach(o => {
+      if (o.n) { const n = o.n; if (n.op > 0.01 && n.t) out.push(texte(n.x, n.y, n.t, n.anc, n.op, (n.cls ? n.cls + ' ' : '') + 'halo')); return; }
+      const l = o.l;
       if (l.op <= 0.01) return;
       const na = N[l.a], nb = N[l.b];
       let a = [na.x, na.y], b = [nb.x, nb.y];
@@ -76,7 +80,6 @@ const Anim = (() => {
       out.push(segment(a, b, l.style, l.op));
     });
     (fr.points || []).forEach(p => { if (p.op > 0.01) out.push(`<circle class="point" cx="${p.x}" cy="${p.y}" r="3.2" opacity="${p.op.toFixed(2)}"/>`); });
-    N.forEach(n => { if (n.op > 0.01 && n.t) out.push(texte(n.x, n.y, n.t, n.anc, n.op, n.cls)); });
     const [x0, y0, x1, y1] = box;
     return `<svg xmlns="http://www.w3.org/2000/svg" class="stereo-svg anim-svg" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}">${out.join('')}</svg>`;
   }
@@ -143,7 +146,8 @@ const Anim = (() => {
     const etapes = [];
     let P = P0;
     const cote = q => ({ q, ids: M.noeuds.map((nd, k) => k).filter(k => M.noeuds[k].chaine >= q) });
-    etapes.push({ legende: 'Représentation de Cram : la chaîne carbonée est en zigzag dans le plan de la feuille.', duree: 1.6, f: () => projeter(M, P0) });
+    etapes.push({ legende: n > 3 ? 'Représentation de Cram : la chaîne carbonée est en zigzag dans le plan de la feuille.'
+      : 'Représentation de Cram : la chaîne carbonée (trois atomes) est dans le plan de la feuille, ses deux liaisons forment un V autour de l’atome de carbone asymétrique.', duree: 1.8, f: () => projeter(M, P0) });
     // torsions de 180° autour des liaisons internes (anti → éclipsée)
     for (let q = 1; q + 2 < n; q++) {
       const Pd = P, a = idx.get(ch[q]), b = idx.get(ch[q + 1]), o = Pd[a], u = norm(sub(Pd[b], o)), grp = cote(q + 1).ids.filter(k => k !== b);
@@ -162,11 +166,11 @@ const Anim = (() => {
     const mil = mul(add(top, bot), 0.5);
     let ez = sub(cIn, mil); ez = norm(sub(ez, mul(ey, dot(ez, ey))));
     const ex = cross(ey, ez);
-    const R = matrice(ex, ey, ez), { u: axe, a: ang } = axeAngle(R);
     const cG = Pe.reduce((s, p) => add(s, p), [0, 0, 0]).map(v => v / Pe.length);
+    const R = matrice(cross(ey, ez), ey, ez), { u: axe, a: ang } = axeAngle(R);
     const appliquer = (t) => Pe.map(p => add(cG, rot(sub(p, cG), [0, 0, 0], axe, ang * ease(t))));
     const Pr = appliquer(1);
-    etapes.push({ legende: 'On fait pivoter la molécule : la chaîne carbonée devient verticale, dirigée vers l’arrière ; les substituants des atomes de carbone asymétriques pointent vers l’observateur.', duree: 2.6, f: t => projeter(M, appliquer(t)) });
+    etapes.push({ legende: 'On fait pivoter la molécule : la chaîne carbonée devient verticale, l’atome de carbone le plus oxydé en haut, et ses extrémités partent vers l’arrière ; les substituants ' + (n > 3 ? 'des atomes de carbone asymétriques' : 'de l’atome de carbone asymétrique') + ' viennent vers l’observateur.', duree: 2.8, f: t => projeter(M, appliquer(t)) });
     // projection : vers la croix de Fischer
     const dy = 1.05, bras = 0.95, cible = Pr.map((p, k) => {
       const nd = M.noeuds[k], q = nd.chaine;

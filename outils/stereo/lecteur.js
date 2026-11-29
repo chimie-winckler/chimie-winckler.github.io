@@ -59,7 +59,7 @@
   $('mol').addEventListener('change', () => { if (!$('anim').hidden) setTimeout(ouvrir, 0); });
 
   // ── export vidéo (WebM) ──
-  const STYLE = 'text{font:16px Arial,sans-serif;fill:#111}.ind{font-size:11px}line{stroke:#111;stroke-width:1.6;stroke-linecap:round}.epais{stroke-width:5}.hach{stroke-width:1.2}.coin,.point{fill:#111}.arriere{fill:none;stroke:#111;stroke-width:1.6}';
+  const STYLE = 'text{font:16px Arial,sans-serif;fill:#111}.ind{font-size:11px}line{stroke:#111;stroke-width:1.6;stroke-linecap:round}.epais{stroke-width:5}.hach{stroke-width:1.2}.coin,.point{fill:#111}.arriere{fill:none;stroke:#111;stroke-width:1.6}.halo{paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}';
   function image(svg, w, h) {
     return new Promise((ok, ko) => {
       const s = svg.replace('<svg ', `<svg width="${w}" height="${h}" `).replace(/(<svg[^>]*>)/, `$1<style>${STYLE}</style>`);

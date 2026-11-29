@@ -65,3 +65,4 @@
 .st-anim-prog div { height: 100%; width: 0; background: var(--accent); }
 .st-anim select { padding: 6px 8px; border: 1px solid var(--bord); border-radius: 8px; background: var(--fond); color: var(--texte); font: inherit; }
 .stereo .st-masque { display: none !important; }
+.anim-svg text.halo { paint-order: stroke; stroke: var(--fond); stroke-width: 5px; stroke-linejoin: round; }
