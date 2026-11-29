@@ -88,7 +88,7 @@ const Anim = (() => {
   // projection orthographique ; style des liaisons d'après la profondeur
   function projeter(M, P, opt = {}) {
     const noeuds = M.noeuds.map((n, k) => {
-      const p = P[k], ob = opt.oblique || 0, x = (p[0] + 0.45 * ob * p[2]) * SC, y = (-p[1] + ob * p[2]) * SC;   // oblique : ce qui est derrière remonte et se décale
+      const p = P[k], x = p[0] * SC, y = -p[1] * SC;
       let t = n.t, anc = 'middle';
       if (n.etiq) { const par = P[n.parent]; if (p[0] < par[0] - 0.15) { t = n.gauche; } }
       return { x, y, t, anc, op: n.op !== undefined ? n.op : 1, cls: n.cls, z: p[2] };
@@ -98,8 +98,6 @@ const Anim = (() => {
       let style = 'ligne';
       if (l.ordre === 2) style = 'double';
       else if (!opt.plat && l.stereo !== false) { if (dz > 0.42) style = 'coin'; else if (dz < -0.42) style = 'hach'; }
-      // liaisons de la chaîne qui partent vers l'arrière : traits hachurés, partie étroite côté avant
-      else if (!opt.plat && opt.chaine && Math.abs(dz) > 0.3) return { a: dz > 0 ? l.b : l.a, b: dz > 0 ? l.a : l.b, style: 'hach', op: 1, z: (a[2] + b[2]) / 2 };
       return { a: l.a, b: l.b, style, op: 1, z: (a[2] + b[2]) / 2 };
     });
     return { noeuds, liaisons };
@@ -173,27 +171,17 @@ const Anim = (() => {
     const appliquer = (t) => Pe.map(p => add(cG, rot(sub(p, cG), [0, 0, 0], axe, ang * ease(t))));
     const Pr = appliquer(1);
     etapes.push({ legende: 'On fait pivoter la molécule : la chaîne carbonée devient verticale, l’atome de carbone le plus oxydé en haut, et ses extrémités partent vers l’arrière ; les substituants ' + (n > 3 ? 'des atomes de carbone asymétriques' : 'de l’atome de carbone asymétrique') + ' viennent vers l’observateur.', duree: 2.8, f: t => projeter(M, appliquer(t)) });
-    // vue de profil : on voit la chaîne carbonée partir vers l'arrière en zigzag, puis on revient de face
     // projection : vers la croix de Fischer
     const dy = 1.05, bras = 0.95, cible = Pr.map((p, k) => {
       const nd = M.noeuds[k], q = nd.chaine;
       if (!nd.sub) return [cG[0], cG[1] + (n - 1) / 2 * dy - q * dy, 0];
       return [cG[0] + Math.sign(p[0] - cG[0]) * bras, cG[1] + (n - 1) / 2 * dy - q * dy, 0];
     });
-    // chaîne en zigzag vers l'arrière : atomes de la chaîne alternativement à gauche et à droite, liaisons hachurées ; substituants en traits gras vers l'avant
-    const Z = Pr.map((p, k) => {
-      const nd = M.noeuds[k], q = nd.chaine, c = cible[k];
-      if (nd.sub) return [c[0], c[1], 0.75];
-      const zc = nd.carbone ? (q % 2 ? 0.25 : -0.25) : -0.75;
-      return [cG[0] + (q % 2 ? 0.3 : -0.3), c[1], zc];
-    });
-    M.noeuds.forEach((nd, k) => { if (nd.sub) { const par = M.noeuds.findIndex((x, m) => m === nd.parent); Z[k][0] = Z[par][0] + (cible[k][0] < cG[0] ? -bras : bras); } });
-    etapes.push({ legende: 'La chaîne carbonée part vers l’arrière en zigzag (traits hachurés) ; les substituants pointent vers l’observateur (traits gras).', duree: 2.6, f: t => projeter(M, Pr.map((p, k) => lerp3(p, Z[k], ease(Math.min(1, t * 1.6)))), { chaine: true }) });
     etapes.push({
-      legende: 'Projection sur le plan de la feuille : le zigzag de la chaîne disparaît, la chaîne devient un trait vertical ; liaisons horizontales vers l’observateur, liaisons verticales vers l’arrière.',
+      legende: 'Projection sur le plan de la feuille : liaisons horizontales vers l’observateur, liaisons verticales vers l’arrière.',
       duree: 2.2, f: t => {
-        const e = ease(t), Pt = Z.map((p, k) => lerp3(p, cible[k], e));
-        const fr = projeter(M, Pt, { plat: e > 0.55, chaine: true });
+        const e = ease(t), Pt = Pr.map((p, k) => lerp3(p, cible[k], e));
+        const fr = projeter(M, Pt, { plat: e > 0.55 });
         fr.noeuds.forEach((nd, k) => { if (M.noeuds[k].carbone) nd.op = 1 - e; });
         return fr;
       }
