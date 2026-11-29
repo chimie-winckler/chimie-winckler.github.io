@@ -175,7 +175,7 @@ const Anim = (() => {
     etapes.push({ legende: 'On fait pivoter la molécule : la chaîne carbonée devient verticale, l’atome de carbone le plus oxydé en haut, et ses extrémités partent vers l’arrière ; les substituants ' + (n > 3 ? 'des atomes de carbone asymétriques' : 'de l’atome de carbone asymétrique') + ' viennent vers l’observateur.', duree: 2.8, f: t => projeter(M, appliquer(t)) });
     // vue de profil : on voit la chaîne carbonée partir vers l'arrière en zigzag, puis on revient de face
     const profil = t => Math.sin(Math.PI * Math.min(1, t * 1.2)) * 0.5;
-    etapes.push({ legende: 'Vue en perspective : la chaîne carbonée, en zigzag, part vers l’arrière (traits hachurés) ; les substituants ' + (n > 3 ? 'des atomes de carbone asymétriques' : 'de l’atome de carbone asymétrique') + ' pointent vers l’observateur (traits gras). On revient ensuite de face.', duree: 3.4, f: t => projeter(M, Pr, { chaine: true, oblique: profil(t) }) });
+    etapes.push({ legende: 'Vue en perspective : la chaîne carbonée part vers l’arrière en zigzag (traits hachurés), les substituants pointent vers l’observateur (traits gras).', duree: 3.4, f: t => projeter(M, Pr, { chaine: true, oblique: profil(t) }) });
     // projection : vers la croix de Fischer
     const dy = 1.05, bras = 0.95, cible = Pr.map((p, k) => {
       const nd = M.noeuds[k], q = nd.chaine;

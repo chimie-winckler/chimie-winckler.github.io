@@ -77,7 +77,10 @@
     if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) { $('anim-msg').textContent = 'Ce navigateur ne permet pas d’enregistrer la vidéo (essaie Chrome, Edge ou Firefox).'; $('anim-msg').hidden = false; return; }
     pause();
     const b = $('anim-video'); b.disabled = true; b.textContent = 'Enregistrement…';
-    const [x0, y0, x1, y1] = L.box, k = 2, W = Math.round(Math.max(640, (x1 - x0) * k)), Hd = Math.round((y1 - y0) * k * W / ((x1 - x0) * k)), H = Hd + 110;
+    const [x0, y0, x1, y1] = L.box, k = 2, W = Math.round(Math.max(640, (x1 - x0) * k)), Hd = Math.round((y1 - y0) * k * W / ((x1 - x0) * k));
+    // hauteur du bandeau de légende : assez de lignes pour la légende la plus longue
+    const mes = document.createElement('canvas').getContext('2d'); mes.font = '20px Arial';
+    const nl = Math.min(5, Math.max(...L.etapes.map(e => lignes(mes, e.legende, W - 48).length))), H = Hd + 70 + nl * 24;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H + (H % 2); const ctx = cv.getContext('2d');
     const fps = 30, flux = cv.captureStream(fps);
     const type = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
@@ -92,7 +95,7 @@
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); ctx.drawImage(im, 0, 0, W, Hd);
       ctx.fillStyle = '#1a7f84'; ctx.font = 'bold 22px Arial'; ctx.fillText(`Étape ${i + 1}/${L.etapes.length}`, 24, Hd + 32);
       ctx.fillStyle = '#222'; ctx.font = '20px Arial';
-      lignes(ctx, e.legende, W - 48).slice(0, 3).forEach((l, q) => ctx.fillText(l, 24, Hd + 60 + q * 24));
+      lignes(ctx, e.legende, W - 48).slice(0, 5).forEach((l, q) => ctx.fillText(l, 24, Hd + 60 + q * 24));
       $('anim-prog').style.width = (100 * T / L.total).toFixed(1) + '%';
       await new Promise(r => setTimeout(r, 1000 / fps));
     }
