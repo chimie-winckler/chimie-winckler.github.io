@@ -174,19 +174,25 @@ const Anim = (() => {
     const Pr = appliquer(1);
     etapes.push({ legende: 'On fait pivoter la molécule : la chaîne carbonée devient verticale, l’atome de carbone le plus oxydé en haut, et ses extrémités partent vers l’arrière ; les substituants ' + (n > 3 ? 'des atomes de carbone asymétriques' : 'de l’atome de carbone asymétrique') + ' viennent vers l’observateur.', duree: 2.8, f: t => projeter(M, appliquer(t)) });
     // vue de profil : on voit la chaîne carbonée partir vers l'arrière en zigzag, puis on revient de face
-    // rotation rigide d'environ 30° autour de l'axe vertical, aller-retour : la chaîne en zigzag vers l'arrière devient visible
-    const profil = t => { const g = Math.sin(Math.PI * Math.min(1, t * 1.2)) * 30 * RAD; return Pr.map(p => add(cG, rot(sub(p, cG), [0, 0, 0], [0, 1, 0], -g))); };
-    etapes.push({ legende: 'On tourne un peu la molécule : la chaîne carbonée part vers l’arrière en zigzag (traits hachurés), les substituants pointent vers l’observateur (traits gras).', duree: 3.4, f: t => projeter(M, profil(t), { chaine: true }) });
     // projection : vers la croix de Fischer
     const dy = 1.05, bras = 0.95, cible = Pr.map((p, k) => {
       const nd = M.noeuds[k], q = nd.chaine;
       if (!nd.sub) return [cG[0], cG[1] + (n - 1) / 2 * dy - q * dy, 0];
       return [cG[0] + Math.sign(p[0] - cG[0]) * bras, cG[1] + (n - 1) / 2 * dy - q * dy, 0];
     });
+    // chaîne en zigzag vers l'arrière : atomes de la chaîne alternativement à gauche et à droite, liaisons hachurées ; substituants en traits gras vers l'avant
+    const Z = Pr.map((p, k) => {
+      const nd = M.noeuds[k], q = nd.chaine, c = cible[k];
+      if (nd.sub) return [c[0], c[1], 0.75];
+      const zc = nd.carbone ? (q % 2 ? 0.25 : -0.25) : -0.75;
+      return [cG[0] + (q % 2 ? 0.3 : -0.3), c[1], zc];
+    });
+    M.noeuds.forEach((nd, k) => { if (nd.sub) { const par = M.noeuds.findIndex((x, m) => m === nd.parent); Z[k][0] = Z[par][0] + (cible[k][0] < cG[0] ? -bras : bras); } });
+    etapes.push({ legende: 'La chaîne carbonée part vers l’arrière en zigzag (traits hachurés) ; les substituants pointent vers l’observateur (traits gras).', duree: 2.6, f: t => projeter(M, Pr.map((p, k) => lerp3(p, Z[k], ease(Math.min(1, t * 1.6)))), { chaine: true }) });
     etapes.push({
       legende: 'Projection sur le plan de la feuille : le zigzag de la chaîne disparaît, la chaîne devient un trait vertical ; liaisons horizontales vers l’observateur, liaisons verticales vers l’arrière.',
       duree: 2.2, f: t => {
-        const e = ease(t), Pt = Pr.map((p, k) => lerp3(p, cible[k], e));
+        const e = ease(t), Pt = Z.map((p, k) => lerp3(p, cible[k], e));
         const fr = projeter(M, Pt, { plat: e > 0.55, chaine: true });
         fr.noeuds.forEach((nd, k) => { if (M.noeuds[k].carbone) nd.op = 1 - e; });
         return fr;
