@@ -83,3 +83,7 @@
 .calque circle.centre { fill: #1a7f84; stroke: none; opacity: .35; }
 .calque text { font: italic 10.5px Arial, sans-serif; fill: #1a7f84; stroke: none; opacity: .6; }
 .calque.ok line, .calque.ok circle { stroke: #2e7d32; opacity: .8; } .calque.ok text { fill: #2e7d32; opacity: 1; }
+.stereo-svg .c-ecrit { paint-order: stroke; stroke: var(--fond); stroke-width: 7px; stroke-linejoin: round; }
+.stereo-svg .nw-info { font-size: 12px; }
+.stereo-svg .nw-info .num { font-size: 12px; }
+.stereo-svg .nw-info { fill: var(--doux); }

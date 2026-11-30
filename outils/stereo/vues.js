@@ -102,6 +102,7 @@ const Vues = (() => {
       if (q === ch.length - 2) lignes.push(ligne([0, yc], [0, yc + dy - 13]));
       el.push(txt(-bras - 5, yc, eg, { anc: 'end' }), txt(bras + 5, yc, ed, { anc: 'start' }));
       pts.push([-bras - 8 - larg(eg), yc], [bras + 8 + larg(ed), yc]);
+      if (opt.ecrireC) el.push(txt(0, yc, 'C', { cls: 'c-ecrit' }));
       el.push(`<circle class="cible${mol.chir[c] ? ' asym' : ''}" cx="0" cy="${yc}" r="9" data-c="${mol.chir[c] ? c : ''}"/>`);
       if (opt.num) { const nn = S.chainePrincipale(mol).indexOf(c); if (nn >= 0) el.push(txt(-7, yc - 16, String(nn + 1), { anc: 'end', cls: 'num' })); }   // au-dessus de la liaison horizontale, à gauche de la verticale
       const r = rs(mol, c, opt); if (r) el.push(txt(12, yc - 13, '(' + r + ')', { anc: 'start', cls: 'rs' }));
@@ -125,6 +126,12 @@ const Vues = (() => {
   }
 
   // ───────── Cram (chaîne en zigzag dans le plan) ─────────
+  // ligne « Série D / L » sous un dessin (si la molécule a une série)
+  function ligneSerie(serie, el, pts) {
+    if (!serie || !pts.length) return;
+    const xs = pts.map(p => p[0]), y = Math.max(...pts.map(p => p[1])) + 26, x = (Math.min(...xs) + Math.max(...xs)) / 2;
+    el.push(txt(x, y, 'Série ' + serie, { cls: 'serie' })); pts.push([x, y + 10]);
+  }
   function cram(mol, opt = {}) {
     const ch = chaine(mol);
     if (ch.length < 2) return { erreur: 'Cette représentation est prévue pour les molécules à chaîne carbonée ouverte (non cyclique) d’au moins deux atomes de carbone.' };
@@ -198,6 +205,7 @@ const Vues = (() => {
         el.push(txt(p[0] + Math.cos(best * RAD) * 15, p[1] + Math.sin(best * RAD) * 15 + 3, String(q + 1), { cls: 'num' }));
       }
     });
+    if (opt.serie) { const fs = fischer(mol, {}); if (!fs.erreur) ligneSerie(fs.serie, el, pts); }
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Cram'), chaine: ch };
   }
 
@@ -252,6 +260,18 @@ const Vues = (() => {
       pts.push([p2[0] + (p2[0] < 0 ? -larg(e) - 10 : larg(e) + 10), p2[1]]);
     });
     el.push(`<circle class="point" cx="0" cy="0" r="3.2"/>`);
+    // numéro et descripteur R/S : atome de devant près du point central, atome de derrière au bord du cercle
+    if (opt.num || opt.rs) {
+      const chP = S.chainePrincipale(mol), ec = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
+      const libre = (occ, pref) => { let b = pref, sc = -1; for (let t = -180; t < 180; t += 10) { const m2 = Math.min(...occ.map(o => ec(t, o))) + (ec(t, pref) < 40 ? 4 : 0); if (m2 > sc) { sc = m2; b = t; } } return b; };
+      const angsB = []; mB.forEach((v, j) => { if (j !== A) angsB.push(angle(v)); });
+      const info = (c) => { const nn = chP.indexOf(c), r = rs(mol, c, opt); return { n: opt.num && nn >= 0 ? String(nn + 1) : '', r: r ? '(' + r + ')' : '' }; };
+      // ligne d'information sous le dessin : atome de devant (point central) et atome de derrière (cercle)
+      const bloc = c => { const t = info(c); return (t.n ? `<tspan class="num">C${t.n}</tspan>` : '<tspan class="num">C</tspan>') + (t.r ? ` <tspan class="rs">${t.r}</tspan>` : ''); };
+      const yI = Lb + 40;
+      el.push(`<text class="nw-info" x="0" y="${yI}" text-anchor="middle">devant : ${bloc(A)}   ·   derrière : ${bloc(B)}</text>`);
+      pts.push([-110, yI + 8], [110, yI + 8]);
+    }
     // nom de la conformation (groupes de référence : suite de la chaîne, sinon substituants prioritaires)
     const d = ((180 + phi) % 360 + 360) % 360, m120 = ((d % 120) + 120) % 120;
     let conf = 'quelconque';
@@ -332,6 +352,8 @@ const Vues = (() => {
       }
       if (opt.num) el.push(numH(p, q));
     });
+    if (opt.ecrireC) ringC.forEach(q => { const p = pos(q); el.push(txt(p[0], p[1], 'C', { cls: 'c-ecrit' })); });
+    if (opt.serie) ligneSerie(f.serie, el, pts);
     const nomA = (opt.anomere === 'beta' ? 'β' : 'α');
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Haworth'), cycle, anomere: nomA, serie: f.serie, type };
   }
