@@ -97,6 +97,16 @@ const Anim = (() => {
       const a = P[l.a], b = P[l.b], d = sub(b, a), L = Math.hypot(...d) || 1, dz = d[2] / L;
       let style = 'ligne';
       if (l.ordre === 2) style = 'double';
+      // convention de Fischer imposée (étape de projection) : substituants horizontaux en coins vers l'avant, chaîne en hachures vers l'arrière
+      else if (!opt.plat && opt.fischer) {
+        const na = M.noeuds[l.a], nb = M.noeuds[l.b];
+        if (nb.sub && nb.parent === l.a) return { a: l.a, b: l.b, style: 'coin', op: 1, z: (a[2] + b[2]) / 2 };
+        if (na.sub && na.parent === l.b) return { a: l.b, b: l.a, style: 'coin', op: 1, z: (a[2] + b[2]) / 2 };
+        if (!na.sub && !nb.sub) { const avA = a[2] >= b[2];   // partie étroite du côté de l'atome portant des substituants, sinon du côté avant
+          const carbA = M.noeuds.some(x => x.sub && x.parent === l.a), carbB = M.noeuds.some(x => x.sub && x.parent === l.b);
+          const avant = carbA && !carbB ? true : carbB && !carbA ? false : avA;
+          return { a: avant ? l.a : l.b, b: avant ? l.b : l.a, style: 'hach', op: 1, z: (a[2] + b[2]) / 2 }; }
+      }
       else if (!opt.plat && l.stereo !== false) { if (dz > 0.42) style = 'coin'; else if (dz < -0.42) style = 'hach'; }
       // liaisons de la chaîne qui partent vers l'arrière : traits hachurés, partie étroite côté avant
       else if (!opt.plat && opt.chaine && Math.abs(dz) > 0.3) return { a: dz > 0 ? l.b : l.a, b: dz > 0 ? l.a : l.b, style: 'hach', op: 1, z: (a[2] + b[2]) / 2 };
@@ -187,7 +197,7 @@ const Anim = (() => {
       legende: 'Projection sur le plan de la feuille : le zigzag de la chaîne disparaît, la chaîne devient un trait vertical ; liaisons horizontales vers l’observateur, liaisons verticales vers l’arrière.',
       duree: 2.2, f: t => {
         const e = ease(t), Pt = Pr.map((p, k) => lerp3(p, cible[k], e));
-        const fr = projeter(M, Pt, { plat: e > 0.55, chaine: true });
+        const fr = projeter(M, Pt, { plat: e > 0.55, fischer: true });
         fr.noeuds.forEach((nd, k) => { if (M.noeuds[k].carbone) nd.op = 1 - e; });
         return fr;
       }
