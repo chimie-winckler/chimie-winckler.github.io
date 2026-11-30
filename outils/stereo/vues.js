@@ -278,6 +278,27 @@ const Vues = (() => {
     if (Math.abs(m120 - 60) < 1) conf = Math.abs(d - 180) < 1 ? 'décalée anti' : 'décalée gauche';
     else if (m120 < 1 || m120 > 119) conf = d < 1 || d > 359 ? 'éclipsée (groupes de référence éclipsés)' : 'éclipsée';
     const infoA = mol.chir[A] ? A : null, infoB = mol.chir[B] ? B : null;
+    // filigrane : allure de l'énergie potentielle en fonction de l'angle de rotation du carbone arrière
+    {
+      const angsB = []; mB.forEach((v, j) => { if (j !== A) angsB.push({ a: angle(v) - phi, gros: mol.at[j].el !== 'H' }); });
+      const devant = []; mA.forEach((v, j) => { if (j !== B) devant.push({ a: angle(v), gros: mol.at[j].el !== 'H' }); });
+      const ec = x => ((((x) % 360) + 540) % 360) - 180, cloche = (x, l) => Math.exp(-(x * x) / (2 * l * l));
+      // contributions additives (allure) : éclipse H/H < H/gros < gros/gros ; interaction gauche entre deux gros groupes
+      const E = f => { let e = 0; devant.forEach(d => angsB.forEach(b => { const x = ec(d.a - (b.a + f)), n = d.gros + b.gros;
+        e += [4, 6, 11][n] * cloche(x, 20); if (n === 2) e += 3.8 * (cloche(Math.abs(x) - 60, 20)); })); return e; };
+      const val = []; for (let f = 0; f <= 360; f += 3) val.push(E(f));
+      const lo = Math.min(...val), hi = Math.max(...val), W = 260, H = 58, x0 = -W / 2, y0 = (opt.num || opt.rs ? Lb + 64 : Lb + 44) + H;
+      const X = f => x0 + f / 360 * W, Y = e => y0 - (hi - lo < 1e-6 ? 0 : (e - lo) / (hi - lo)) * H;
+      const d = val.map((e, k) => (k ? 'L' : 'M') + X(k * 3).toFixed(1) + ',' + Y(e).toFixed(1)).join(' ');
+      const ph = ((phi % 360) + 360) % 360;
+      let g = `<g class="ep">`;
+      g += `<line class="ep-axe" x1="${x0}" y1="${y0}" x2="${x0 + W + 8}" y2="${y0}"/><line class="ep-axe" x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 - H - 10}"/>`;
+      g += `<text class="ep-txt" x="${x0 - 4}" y="${y0 - H - 12}" style="text-anchor:end">Ep</text><text class="ep-txt" x="${x0 + W + 10}" y="${y0 + 4}" style="text-anchor:start">θ</text>`;
+      [0, 60, 120, 180, 240, 300, 360].forEach(f => { g += `<line class="ep-axe" x1="${X(f)}" y1="${y0}" x2="${X(f)}" y2="${y0 + 3}"/><text class="ep-graduation" x="${X(f)}" y="${y0 + 13}">${f}°</text>`; });
+      g += `<path class="ep-courbe" d="${d}"/><circle class="ep-point" cx="${X(ph).toFixed(1)}" cy="${Y(E(ph)).toFixed(1)}" r="4.5"/>`;
+      g += `<text class="ep-txt" x="${x0 + W / 2}" y="${y0 + 28}">Énergie potentielle (allure) selon la rotation du carbone arrière</text></g>`;
+      el.push(g); pts.push([x0 - 22, y0 - H - 24], [x0 + W + 22, y0 + 34]);
+    }
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Newman'), conf, liaison: L, liste, avant: A, arriere: B, refs: [refA, refB], chir: [infoA, infoB] };
   }
 

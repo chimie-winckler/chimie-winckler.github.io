@@ -117,7 +117,7 @@
     const s = $('dessin-' + n).querySelector('svg'); if (!s) return null;
     const c = s.cloneNode(true);
     const st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
-    st.textContent = 'text{font:16px Arial,sans-serif;fill:#000}.ind{font-size:11px}.num{font-size:11px;fill:#777}.rs{font-size:12px;fill:#b00}.serie{font-size:13px;fill:#555}line{stroke:#000;stroke-width:1.6}.epais{stroke-width:5}.hach{stroke-width:1.2}.coin,.point{fill:#000}.arriere{fill:none;stroke:#000;stroke-width:1.6}.cible{fill:transparent}.c-ecrit{paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round}.nw-info,.nw-info .num{font-size:12px}';
+    st.textContent = 'text{font:16px Arial,sans-serif;fill:#000}.ind{font-size:11px}.num{font-size:11px;fill:#777}.rs{font-size:12px;fill:#b00}.serie{font-size:13px;fill:#555}line{stroke:#000;stroke-width:1.6}.epais{stroke-width:5}.hach{stroke-width:1.2}.coin,.point{fill:#000}.arriere{fill:none;stroke:#000;stroke-width:1.6}.cible{fill:transparent}.c-ecrit{paint-order:stroke;stroke:#fff;stroke-width:7px;stroke-linejoin:round}.nw-info,.nw-info .num{font-size:12px}.ep-axe{stroke:#999;stroke-width:.8}.ep-courbe{fill:none;stroke:#1a7f84;stroke-width:1.8;opacity:.6}.ep-point{fill:#1a7f84}.ep-txt{font-size:11px;fill:#777;text-anchor:middle}.ep-graduation{font-size:9px;fill:#888;text-anchor:middle}';
     c.insertBefore(st, c.firstChild);
     const vb = c.viewBox.baseVal; c.setAttribute('width', vb.width * 2); c.setAttribute('height', vb.height * 2);
     return new XMLSerializer().serializeToString(c);
