@@ -103,7 +103,7 @@ const Vues = (() => {
       el.push(txt(-bras - 5, yc, eg, { anc: 'end' }), txt(bras + 5, yc, ed, { anc: 'start' }));
       pts.push([-bras - 8 - larg(eg), yc], [bras + 8 + larg(ed), yc]);
       el.push(`<circle class="cible${mol.chir[c] ? ' asym' : ''}" cx="0" cy="${yc}" r="9" data-c="${mol.chir[c] ? c : ''}"/>`);
-      if (opt.num) { const nn = S.chainePrincipale(mol).indexOf(c); if (nn >= 0) el.push(txt(-9, yc - 11, String(nn + 1), { anc: 'end', cls: 'num' })); }
+      if (opt.num) { const nn = S.chainePrincipale(mol).indexOf(c); if (nn >= 0) el.push(txt(-7, yc - 16, String(nn + 1), { anc: 'end', cls: 'num' })); }   // au-dessus de la liaison horizontale, à gauche de la verticale
       const r = rs(mol, c, opt); if (r) el.push(txt(12, yc - 13, '(' + r + ')', { anc: 'start', cls: 'rs' }));
     }
     y = (ch.length - 1) * dy;
@@ -188,7 +188,15 @@ const Vues = (() => {
         const r = rs(mol, k, opt); if (r) el.push(txt(p[0] + (up ? 0 : 0), p[1] + (up ? 15 : -15), '(' + r + ')', { cls: 'rs' }));
       }
       // numéro de la chaîne : à gauche de l'atome quand le descripteur R/S occupe déjà la place sous (ou sur) l'atome
-      if (opt.num) el.push(mol.chir[k] && rs(mol, k, opt) ? txt(p[0] - 13, p[1] - 3, String(q + 1), { anc: 'end', cls: 'num' }) : txt(p[0], p[1] + (up ? -14 : 14) * -1, String(q + 1), { cls: 'num' }));
+      // numéro de la chaîne : dans la direction la plus dégagée (liaisons, substituants et descripteur évités)
+      if (opt.num) {
+        const angDe = r => Math.atan2(r[1] - p[1], r[0] - p[0]) / RAD, occ = [];
+        if (q > 0) occ.push(angDe(P[q - 1])); if (q + 1 < P.length) occ.push(angDe(P[q + 1]));
+        const b0 = up ? -90 : 90; occ.push(b0 + 22, b0 + 34, b0 - 22, b0 - 34); if (mol.chir[k] && rs(mol, k, opt)) occ.push(-b0);
+        const ec = (x, y) => Math.abs((((x - y) % 360) + 540) % 360 - 180);
+        let best = 0, sc = -1; for (let t = -180; t < 180; t += 10) { const m2 = Math.min(...occ.map(o => ec(t, o))); if (m2 > sc + 0.1) { sc = m2; best = t; } }
+        el.push(txt(p[0] + Math.cos(best * RAD) * 15, p[1] + Math.sin(best * RAD) * 15 + 3, String(q + 1), { cls: 'num' }));
+      }
     });
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Cram'), chaine: ch };
   }
@@ -303,13 +311,15 @@ const Vues = (() => {
       el.push(txt(q2[0], q2[1] + (haut ? -1 : 2), e, { cls: interieur ? 'int' : '' }));
       pts.push([q2[0] - larg(e) / 2 - 4, q2[1] + (haut ? -12 : 12)], [q2[0] + larg(e) / 2 + 4, q2[1]]);
     };
+    const cr = ringC.map(pos).reduce((a2, b2) => [a2[0] + b2[0] / ringC.length, a2[1] + b2[1] / ringC.length], [0, 0]);
+    const numH = (p, q) => { const dx = cr[0] - p[0], dy = cr[1] - p[1], l = Math.hypot(dx, dy) || 1; return txt(p[0] + dx / l * 16, p[1] + dy / l * 16 + 3, String(q + 1), { cls: 'num' }); };
     ringC.forEach(q => {
       const p = pos(q);
       if (q === anom) {
         const ohHaut = opt.anomere === 'beta' ? refHaut : !refHaut;
         const autre = type === 'aldose' ? 'H' : 'CH2OH';
         sub(p, ohHaut, 'OH'); sub(p, !ohHaut, autre);
-        if (opt.num) el.push(txt(p[0] + 10, p[1] - 10, String(q + 1), { anc: 'start', cls: 'num' }));
+        if (opt.num) el.push(numH(p, q));
         return;
       }
       if (q === ferm) {
@@ -320,7 +330,7 @@ const Vues = (() => {
         const d = cote(q) === 'd';
         sub(p, !d, 'OH'); sub(p, d, 'H');                // droite en Fischer → bas en Haworth
       }
-      if (opt.num) el.push(txt(p[0] - 8, p[1] - 10, String(q + 1), { anc: 'end', cls: 'num' }));
+      if (opt.num) el.push(numH(p, q));
     });
     const nomA = (opt.anomere === 'beta' ? 'β' : 'α');
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Haworth'), cycle, anomere: nomA, serie: f.serie, type };
