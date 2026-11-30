@@ -3,7 +3,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const SC = 62, SEUIL = 28 * Math.PI / 180;
-  let D = null, Q = null, anim = null, fini = false;
+  let D = null, Q = null, anim = null, fini = false, minuteur = null;
 
   // petites opérations sur les matrices 3×3
   const mm = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
@@ -96,11 +96,25 @@
     };
     anim = requestAnimationFrame(pas);
   }
+  // une fois calée, la molécule se transforme doucement en projection de Fischer, au même endroit
   function reussite() {
     fini = true; rendre();
+    $('manip-msg').innerHTML = '<b>Bravo !</b> La chaîne carbonée part vers l’arrière, les substituants pointent vers toi. On écrase maintenant la molécule sur la feuille…';
     const A = Anim.cramFischer(StereoApp.etat.mol);
-    $('manip-msg').innerHTML = '<b>Bravo !</b> La chaîne carbonée part vers l’arrière, les substituants pointent vers toi : en écrasant la molécule sur la feuille, on obtient la projection de Fischer.';
-    if (!A.erreur) { const e = A.etapes[A.etapes.length - 1]; $('manip-fischer').innerHTML = Anim.dessiner(e.f(1), Anim.boiteGlobale([e])) + `<p>${e.legende}</p>`; $('manip-fischer').hidden = false; }
+    if (A.erreur) return;
+    const i0 = A.etapes.findIndex(e => /^Projection sur le plan/.test(e.legende)), et = A.etapes.slice(i0 < 0 ? A.etapes.length - 1 : i0);
+    const box = boite(); let k = 0, t0 = null;
+    const pas = ts => {
+      if (t0 === null) t0 = ts;
+      const e = et[k], d = (e.duree || 2) * 1000, t = Math.min(1, (ts - t0) / d);
+      $('manip-dessin').innerHTML = Anim.dessiner(e.f(t), box);
+      if (t < 1) { anim = requestAnimationFrame(pas); return; }
+      k++; t0 = null;
+      if (k < et.length) { anim = requestAnimationFrame(pas); return; }
+      anim = null;
+      $('manip-msg').innerHTML = '<b>Bravo !</b> ' + et[et.length - 1].legende;
+    };
+    minuteur = setTimeout(() => { anim = requestAnimationFrame(pas); }, 600);
   }
 
   // le mode n'est proposé que pour les molécules dont la projection de Fischer est d'usage : acides α-aminés et glycéraldéhyde
@@ -125,7 +139,7 @@
   function ouvrir() {
     const mol = StereoApp.etat.mol;
     $('manip').hidden = false; $('manip-fischer').hidden = true; fini = false;
-    if (anim) cancelAnimationFrame(anim); anim = null;
+    clearTimeout(minuteur); if (anim) cancelAnimationFrame(anim); anim = null;
     const r = mol ? Anim.preparerManip(mol) : { erreur: 'Choisis d’abord une molécule.' };
     if (r.erreur) { D = null; $('manip-dessin').innerHTML = ''; $('manip-msg').textContent = r.erreur; return; }
     D = r; Q = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];

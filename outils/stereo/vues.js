@@ -187,7 +187,8 @@ const Vues = (() => {
         el.push(`<circle class="cible asym" cx="${p[0]}" cy="${p[1]}" r="10" data-c="${k}"/>`);
         const r = rs(mol, k, opt); if (r) el.push(txt(p[0] + (up ? 0 : 0), p[1] + (up ? 15 : -15), '(' + r + ')', { cls: 'rs' }));
       }
-      if (opt.num) el.push(txt(p[0], p[1] + (up ? -14 : 14) * -1, String(q + 1), { cls: 'num' }));
+      // numéro de la chaîne : à gauche de l'atome quand le descripteur R/S occupe déjà la place sous (ou sur) l'atome
+      if (opt.num) el.push(mol.chir[k] && rs(mol, k, opt) ? txt(p[0] - 13, p[1] - 3, String(q + 1), { anc: 'end', cls: 'num' }) : txt(p[0], p[1] + (up ? -14 : 14) * -1, String(q + 1), { cls: 'num' }));
     });
     return { svg: cadre(`<g class="liaisons">${lignes.join('')}</g>${el.join('')}`, boite(pts), 'Représentation de Cram'), chaine: ch };
   }
