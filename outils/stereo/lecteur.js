@@ -50,6 +50,13 @@
   $('anim-go').addEventListener('click', ouvrir);
   $('anim-type').addEventListener('change', () => { if (!$('anim').hidden) ouvrir(); });
   $('anim-fermer').addEventListener('click', fermer);
+  // toute action sur les représentations (onglets, molécule, SMILES, options, inversion) ferme l'animation pour réafficher le dessin
+  const fermerSiOuvert = () => { if (!$('anim').hidden) fermer(); const m = document.getElementById('manip'); if (m) m.hidden = true; };
+  document.querySelector('.st-onglets').addEventListener('click', e => { if (e.target.closest('button')) fermerSiOuvert(); });
+  ['mol', 'construire'].forEach(id => { const el = $(id); if (el) el.addEventListener(id === 'mol' ? 'change' : 'click', fermerSiOuvert); });
+  $('smiles').addEventListener('keydown', e => { if (e.key === 'Enter') fermerSiOuvert(); });
+  document.addEventListener('change', e => { if (!e.target.closest('#anim, .st-anim-barre, #manip')) fermerSiOuvert(); });
+  document.addEventListener('click', e => { if (e.target.closest('[data-inv]')) fermerSiOuvert(); });
   $('anim-lecture').addEventListener('click', () => (L.lecture ? pause() : lire()));
   $('anim-debut').addEventListener('click', () => { L.T = 0; afficher(); });
   $('anim-prec').addEventListener('click', () => { pause(); const { i, t } = position(L.T); L.T = L.debuts[t < 0.05 && i > 0 ? i - 1 : i]; afficher(); });
