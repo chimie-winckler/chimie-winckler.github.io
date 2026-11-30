@@ -6,7 +6,7 @@
 <title>Représentations spatiales – Chimie de Synthèse</title>
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css?v=20261128a">
-<link rel="stylesheet" href="outils/stereo/stereo.css?v=4">
+<link rel="stylesheet" href="outils/stereo/stereo.css?v=5">
 </head>
 <body>
 <header class="entete">
@@ -61,9 +61,9 @@
       <span>et</span>
       <select id="v-droite"><option value="cram">Cram</option><option value="newman">Newman</option><option value="fischer" selected>Fischer</option><option value="haworth">Haworth</option></select>
     </div>
-    <div class="st-ligne st-anim-barre"><span>Animation :</span><select id="anim-type"><option value="cramFischer">Cram → Fischer</option><option value="cramNewman">Cram → Newman</option><option value="fischerHaworth">Fischer → Haworth</option></select><button type="button" id="anim-go">▶ Lancer l’animation</button><button type="button" id="manip-go">✋ À toi de tourner (Cram → Fischer)</button></div>
+    <div class="st-ligne st-anim-barre"><span>Animation :</span><select id="anim-type"><option value="cramFischer">Cram → Fischer</option><option value="cramNewman">Cram → Newman</option><option value="fischerHaworth">Fischer → Haworth</option></select><button type="button" id="anim-go">▶ Lancer l’animation</button><button type="button" id="manip-go" hidden>✋ À toi de tourner (Cram → Fischer)</button></div>
     <div class="st-manip" id="manip" hidden>
-      <p class="st-manip-consigne">Fais tourner la molécule avec le doigt (ou la souris) pour la placer sur le calque en pointillés : la chaîne carbonée vers l’<b>arrière</b> (en haut et en bas), les substituants vers l’<b>avant</b> (à gauche et à droite). Elle se cale toute seule quand tu es assez près.</p>
+      <p class="st-manip-consigne">Attrape un groupement avec le doigt (ou la souris) et fais-le glisser : il suit ton doigt. Près du bord, la molécule tourne dans le plan de l’écran. Place-la sur le calque en pointillés : la chaîne carbonée vers l’<b>arrière</b> (en haut et en bas), les substituants vers l’<b>avant</b> (à gauche et à droite). Elle se cale toute seule quand tu es assez près.</p>
       <div class="st-manip-zone"><div class="st-dessin st-manip-dessin" id="manip-dessin"></div><div class="st-dessin st-manip-fischer" id="manip-fischer" hidden></div></div>
       <p class="st-manip-msg" id="manip-msg"></p>
       <div class="st-ligne"><button type="button" id="manip-recom">Recommencer</button><button type="button" id="manip-sol">Montrer la solution</button><button type="button" id="manip-fermer">Fermer</button></div>
@@ -116,7 +116,7 @@
 <script src="outils/stereo/anim.js?v=18"></script>
 <script src="outils/stereo/app.js?v=1"></script>
 <script src="outils/stereo/lecteur.js?v=3"></script>
-<script src="outils/stereo/manip.js?v=2"></script>
+<script src="outils/stereo/manip.js?v=4"></script>
 <script src="theme.js?v=1"></script>
 <script data-goatcounter="https://chimie-winckler.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>

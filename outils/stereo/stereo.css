@@ -78,8 +78,8 @@
 .st-manip-fischer svg { display: block; width: 100%; height: 240px; }
 .st-manip-fischer p { font-size: .85rem; color: var(--doux); margin: 4px 6px; }
 .st-manip-msg { font-weight: 600; min-height: 1.3em; margin: 8px 0; }
-.calque line { stroke: #1a7f84; stroke-width: 2; stroke-dasharray: 5 5; opacity: .55; }
-.calque circle { fill: rgba(26, 127, 132, .06); stroke: #1a7f84; stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .8; }
-.calque circle.centre { fill: #1a7f84; stroke: none; }
-.calque text { font: italic 12px Arial, sans-serif; fill: #1a7f84; stroke: none; }
-.calque.ok line, .calque.ok circle { stroke: #2e7d32; opacity: 1; } .calque.ok text { fill: #2e7d32; }
+.calque line { stroke: #1a7f84; stroke-width: 1; stroke-dasharray: 3 5; opacity: .3; }
+.calque circle { fill: none; stroke: #1a7f84; stroke-width: 1; stroke-dasharray: 3 4; opacity: .35; }
+.calque circle.centre { fill: #1a7f84; stroke: none; opacity: .35; }
+.calque text { font: italic 10.5px Arial, sans-serif; fill: #1a7f84; stroke: none; opacity: .6; }
+.calque.ok line, .calque.ok circle { stroke: #2e7d32; opacity: .8; } .calque.ok text { fill: #2e7d32; opacity: 1; }

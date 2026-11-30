@@ -2,7 +2,7 @@
    jusqu'à la placer sur le calque de la projection de Fischer (chaîne vers l'arrière, substituants vers l'avant). */
 (() => {
   const $ = id => document.getElementById(id);
-  const SC = 62, SEUIL = 20 * Math.PI / 180;
+  const SC = 62, SEUIL = 28 * Math.PI / 180;
   let D = null, Q = null, anim = null, fini = false;
 
   // petites opérations sur les matrices 3×3
@@ -60,14 +60,28 @@
     m.textContent = t;
   }
 
-  // glisser pour tourner ; au lâcher, la molécule se cale si elle est assez proche du calque
-  let dern = null;
-  function debut(e) { if (fini || anim) return; dern = [e.clientX, e.clientY]; e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId); }
+  // glisser pour tourner (« boule virtuelle ») : le point attrapé suit le doigt ; près du bord, la molécule tourne dans le plan de l'écran
+  let dern = null, geo = null;
+  function surBoule(e) {
+    const r = geo.r, x = (e.clientX - geo.cx) / r, y = -(e.clientY - geo.cy) / r, d2 = x * x + y * y;
+    if (d2 <= 1) return [x, y, Math.sqrt(1 - d2)];
+    const n = Math.sqrt(d2); return [x / n, y / n, 0];
+  }
+  function debut(e) {
+    if (fini || anim || !D) return;
+    const svg = $('manip-dessin').querySelector('svg'); if (!svg) return;
+    // coordonnées réelles du dessin à l'écran (le SVG peut être centré avec des marges)
+    const M = svg.getScreenCTM(), pt = svg.createSVGPoint(); pt.x = D.cG[0] * SC; pt.y = -D.cG[1] * SC;
+    const c = pt.matrixTransform(M), rayon = Math.max(...D.P0.map(p => Math.hypot(p[0] - D.cG[0], p[1] - D.cG[1], p[2] - D.cG[2]))) * SC;
+    geo = { cx: c.x, cy: c.y, r: rayon * 1.15 * M.a };
+    dern = surBoule(e); e.target.setPointerCapture && e.target.setPointerCapture(e.pointerId);
+  }
   function bouge(e) {
     if (!dern) return;
-    const dx = e.clientX - dern[0], dy = e.clientY - dern[1]; dern = [e.clientX, e.clientY];
-    Q = mm(mm(Ry(dx * 0.012), Rx(dy * 0.012)), Q);
-    rendre();
+    const v = surBoule(e), c = [dern[1] * v[2] - dern[2] * v[1], dern[2] * v[0] - dern[0] * v[2], dern[0] * v[1] - dern[1] * v[0]];
+    const sn = Math.hypot(...c), cs = dern[0] * v[0] + dern[1] * v[1] + dern[2] * v[2];
+    if (sn > 1e-6) { Q = mm(Raa(c.map(x => x / sn), Math.atan2(sn, cs)), Q); rendre(); }
+    dern = v;
   }
   function finGeste() {
     if (!dern) return; dern = null;
@@ -88,6 +102,25 @@
     $('manip-msg').innerHTML = '<b>Bravo !</b> La chaîne carbonée part vers l’arrière, les substituants pointent vers toi : en écrasant la molécule sur la feuille, on obtient la projection de Fischer.';
     if (!A.erreur) { const e = A.etapes[A.etapes.length - 1]; $('manip-fischer').innerHTML = Anim.dessiner(e.f(1), Anim.boiteGlobale([e])) + `<p>${e.legende}</p>`; $('manip-fischer').hidden = false; }
   }
+
+  // le mode n'est proposé que pour les molécules dont la projection de Fischer est d'usage : acides α-aminés et glycéraldéhyde
+  const brut = t => String(t || '').replace(/<[^>]+>/g, '').replace(/[₀-₉0-9]/g, '');
+  function eligible(mol) {
+    if (!mol) return false;
+    const r = Anim.preparerManip(mol); if (r.erreur) return false;
+    const h = brut(r.M.noeuds[r.haut].t), b = brut(r.M.noeuds[r.bas].t), subs = r.subs.map(k => brut(r.M.noeuds[k].t));
+    const amine = h === 'COOH' && subs.some(x => x === 'NH' || x === 'HN');
+    const ose = h === 'CHO' && /^(CHOH|HOCH)$/.test(b) && subs.some(x => x === 'OH' || x === 'HO');
+    return amine || ose;
+  }
+  function majBouton() {
+    const ok = eligible(StereoApp.etat.mol);
+    $('manip-go').hidden = !ok; if (!ok) $('manip').hidden = true;
+  }
+  ['change', 'input'].forEach(ev => $('mol').addEventListener(ev, () => setTimeout(majBouton, 60)));
+  $('construire').addEventListener('click', () => setTimeout(majBouton, 60));
+  document.addEventListener('click', e => { if (e.target.closest('[data-inv], .st-inverser, #inverser')) setTimeout(majBouton, 60); });
+  setTimeout(majBouton, 300);
 
   function ouvrir() {
     const mol = StereoApp.etat.mol;
