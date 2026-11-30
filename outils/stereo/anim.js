@@ -406,6 +406,25 @@ const Anim = (() => {
     const pad = 16; return [x0 - pad, y0 - pad, x1 + pad, y1 + pad];
   }
 
-  return { cramFischer, cramNewman, fischerHaworth, dessiner, boiteGlobale };
+  // pour la manipulation au doigt : modèle de Cram et orientation cible (chaîne vers l'arrière, substituants vers l'avant)
+  function preparerManip(mol) {
+    const f = V.fischer(mol, {});
+    if (f.erreur) return { erreur: f.erreur };
+    const ch = f.chaine, n = ch.length;
+    if (n !== 3) return { erreur: 'Ce mode fonctionne pour une molécule à un seul atome de carbone asymétrique, dont la chaîne principale compte trois atomes (alanine, acide lactique, glycéraldéhyde…).' };
+    const { M, P: P0, idx } = modeleZigzag(mol, ch);
+    const top = P0[idx.get(ch[0])], bot = P0[idx.get(ch[2])], ey = norm(sub(top, bot));
+    const mil = mul(add(top, bot), 0.5);
+    let ez = sub(P0[idx.get(ch[1])], mil); ez = norm(sub(ez, mul(ey, dot(ez, ey))));
+    const cG = P0.reduce((s, p) => add(s, p), [0, 0, 0]).map(v => v / P0.length);
+    const R = matrice(cross(ey, ez), ey, ez), { u, a } = axeAngle(R);
+    // matrice de la rotation cible (colonnes = images des vecteurs de base)
+    const col = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(e => rot(e, [0, 0, 0], u, a));
+    const T = [0, 1, 2].map(i => [0, 1, 2].map(j => col[j][i]));
+    const centre = idx.get(ch[1]), haut = idx.get(ch[0]), bas = idx.get(ch[2]);
+    const subs = M.noeuds.map((nd, k) => k).filter(k => M.noeuds[k].sub && M.noeuds[k].parent === centre);
+    return { M, P0, cG, T, centre, haut, bas, subs, ch };
+  }
+  return { cramFischer, cramNewman, fischerHaworth, dessiner, boiteGlobale, preparerManip, projeter: (M, P, o) => projeter(M, P, o) };
 })();
 if (typeof module !== 'undefined') module.exports = Anim;

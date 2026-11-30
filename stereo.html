@@ -6,7 +6,7 @@
 <title>Représentations spatiales – Chimie de Synthèse</title>
 <script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="style.css?v=20261128a">
-<link rel="stylesheet" href="outils/stereo/stereo.css?v=2">
+<link rel="stylesheet" href="outils/stereo/stereo.css?v=4">
 </head>
 <body>
 <header class="entete">
@@ -61,7 +61,13 @@
       <span>et</span>
       <select id="v-droite"><option value="cram">Cram</option><option value="newman">Newman</option><option value="fischer" selected>Fischer</option><option value="haworth">Haworth</option></select>
     </div>
-    <div class="st-ligne st-anim-barre"><span>Animation :</span><select id="anim-type"><option value="cramFischer">Cram → Fischer</option><option value="cramNewman">Cram → Newman</option><option value="fischerHaworth">Fischer → Haworth</option></select><button type="button" id="anim-go">▶ Lancer l’animation</button></div>
+    <div class="st-ligne st-anim-barre"><span>Animation :</span><select id="anim-type"><option value="cramFischer">Cram → Fischer</option><option value="cramNewman">Cram → Newman</option><option value="fischerHaworth">Fischer → Haworth</option></select><button type="button" id="anim-go">▶ Lancer l’animation</button><button type="button" id="manip-go">✋ À toi de tourner (Cram → Fischer)</button></div>
+    <div class="st-manip" id="manip" hidden>
+      <p class="st-manip-consigne">Fais tourner la molécule avec le doigt (ou la souris) pour la placer sur le calque en pointillés : la chaîne carbonée vers l’<b>arrière</b> (en haut et en bas), les substituants vers l’<b>avant</b> (à gauche et à droite). Elle se cale toute seule quand tu es assez près.</p>
+      <div class="st-manip-zone"><div class="st-dessin st-manip-dessin" id="manip-dessin"></div><div class="st-dessin st-manip-fischer" id="manip-fischer" hidden></div></div>
+      <p class="st-manip-msg" id="manip-msg"></p>
+      <div class="st-ligne"><button type="button" id="manip-recom">Recommencer</button><button type="button" id="manip-sol">Montrer la solution</button><button type="button" id="manip-fermer">Fermer</button></div>
+    </div>
     <div class="st-anim" id="anim" hidden>
       <div class="st-dessin st-anim-dessin" id="anim-dessin"></div>
       <p class="st-anim-legende"><span id="anim-etape"></span> <span id="anim-legende"></span></p>
@@ -107,9 +113,10 @@
 <footer class="pied"><div class="conteneur">BTS Métiers de la Chimie – Synthèse · <a href="mentions-legales.html">Mentions légales et confidentialité</a></div></footer>
 <script src="outils/stereo/moteur.js?v=1"></script>
 <script src="outils/stereo/vues.js?v=1"></script>
-<script src="outils/stereo/anim.js?v=17"></script>
+<script src="outils/stereo/anim.js?v=18"></script>
 <script src="outils/stereo/app.js?v=1"></script>
 <script src="outils/stereo/lecteur.js?v=3"></script>
+<script src="outils/stereo/manip.js?v=2"></script>
 <script src="theme.js?v=1"></script>
 <script data-goatcounter="https://chimie-winckler.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
