@@ -17,9 +17,16 @@
   }
   function charger(smiles, nom) {
     try {
+      // contrôles simples d'un SMILES saisi : parenthèses et crochets équilibrés
+      const ouv = (smiles.match(/\(/g) || []).length, fer = (smiles.match(/\)/g) || []).length;
+      if (ouv !== fer) throw new Error('les parenthèses ne sont pas équilibrées');
+      if ((smiles.match(/\[/g) || []).length !== (smiles.match(/\]/g) || []).length) throw new Error('les crochets ne sont pas équilibrés');
       const m = S.lireSmiles(smiles); S.completerCentres(m);
       etat.mol = m; etat.nom = nom || ''; etat.phi = 0; etat.liaison = null; etat.cycle = null;
       $('err').hidden = true;
+      // molécule cyclique (hors oses) : les représentations ne montrent que la chaîne, le cycle est résumé
+      const nA = m.at.length, nL = m.v.reduce((t, v) => t + v.length, 0) / 2;
+      if (nL >= nA && !V.haworthPossible(m)) { $('err').textContent = 'Attention : molécule cyclique. Cet outil est conçu pour les molécules à chaîne ouverte (et les oses en Haworth) : le cycle n’est pas dessiné, il est résumé par sa formule.'; $('err').hidden = false; }
       if (!nom) $('mol').value = '';
       $('smiles').value = smiles;
       // vue par défaut adaptée
