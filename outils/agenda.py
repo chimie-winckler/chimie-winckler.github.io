@@ -1,13 +1,14 @@
 """Recopie l'agenda Google public (fichiers .ics) dans agenda.json, lu par la page d'accueil.
 Lancé par .github/workflows/agenda.yml (toutes les heures). Ne garde que titre, horaires et lieu."""
-import json, sys, urllib.request, datetime as dt
+import json, os, sys, urllib.request, datetime as dt
 from zoneinfo import ZoneInfo
 import icalendar, recurring_ical_events
 
 PARIS = ZoneInfo('Europe/Paris')
 SOURCES = [  # (adresse .ics publique, n° de couleur)
     ('https://calendar.google.com/calendar/ical/p6ghh5mdm3u9jir7j6t6fm6i7ms74dlu%40import.calendar.google.com/public/basic.ics', 0),
-    ('https://calendar.google.com/calendar/ical/winckler.btsmch%40gmail.com/public/basic.ics', 1),
+    # agenda « Professionel » : adresse secrète iCal rangée dans le secret GitHub AGENDA_ICS_PRO (jamais écrite dans le dépôt)
+    (os.environ.get('AGENDA_ICS_PRO') or 'https://calendar.google.com/calendar/ical/winckler.btsmch%40gmail.com/public/basic.ics', 1),
 ]
 auj = dt.datetime.now(PARIS).date()
 debut, fin = auj - dt.timedelta(days=35), auj + dt.timedelta(days=200)
@@ -17,7 +18,7 @@ for url, coul in SOURCES:
         cal = icalendar.Calendar.from_ical(urllib.request.urlopen(url, timeout=30).read())
         ok += 1
     except Exception as e:
-        print('Agenda illisible :', url, e, file=sys.stderr); continue
+        print('Agenda illisible :', url.split('/private-')[0] + ('/private-…' if '/private-' in url else ''), e, file=sys.stderr); continue
     for ev in recurring_ical_events.of(cal).between(debut, fin):
         if str(ev.get('CLASS', 'PUBLIC')).upper() in ('PRIVATE', 'CONFIDENTIAL'): continue
         d, f = ev.get('DTSTART').dt, (ev.get('DTEND') or ev.get('DTSTART')).dt
