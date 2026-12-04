@@ -64,7 +64,7 @@ const Modeles = (() => {
       const a = at(pc('ampoule_coulee', 0, 0, { rot: -37, liq: { niv: 0.6, coul: ORGA } }), 'bas', b, 'gauche'); it.push(a);
       const tq = M.monde(b, Verrerie.pieces.tricol.joints.droite), dir = [Math.cos(-53 * Math.PI / 180), Math.sin(-53 * Math.PI / 180)];
       const t = pc('thermometre', tq[0] - dir[0] * 80, tq[1] - dir[1] * 80, { rot: 37, sc: 0.68 }); it.push(t);
-      support(it, b.x - 120, [[b.x, J(b, 'haut')[1] + 14], [r.x, r.y + 20, 15]]);
+      support(it, b.x - 215, [[b.x, J(b, 'haut')[1] + 14], [r.x, r.y - 70, 15]]);
       return legendes(it, [[J(r, 'haut', 0, 50), 'réfrigérant droit'], [[a.x - 10, a.y], 'ampoule de coulée isobare', 'gauche'], [[t.x + 52, t.y - 78], 'thermomètre'], [[b.x + 25, b.y + 15], 'ballon tricol'], [[cb.x + 55, cb.y + 20], 'chauffe-ballon agitateur'], [[elev.x + 50, elev.y + 30], 'support élévateur']]);
     } },
     distillation: { nom: 'Distillation simple', f() { return distillation(false); } },
