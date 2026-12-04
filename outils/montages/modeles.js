@@ -35,6 +35,12 @@ const Modeles = (() => {
     items.filter(i => i.p === 'support_ampoule').forEach(a => { a.bras = a.x - xTige; pot.h = Math.max(pot.h, -a.y + 40); });
     return pot;
   }
+  // pince 3 doigts sur un réfrigérant incliné : potence placée derrière le réfrigérant
+  function pinceRefrigerant(items, r) {
+    const xT = r.x - 42, p = pc('pince', xT, r.y, { bras: 42, ouv: 15 });
+    const pot = pc('potence', xT + 33, 0, { h: -r.y + 50 });
+    items.unshift(pot, p);
+  }
   // base chauffante : élévateur + agitateur + bain (ou chauffe-ballon) ; renvoie le ballon posé dedans
   function chauffage(items, type, ballonType = 'ballon', liq = { niv: 0.45, coul: MILIEU }) {
     const elev = pc('elevateur', 0, -60); items.push(elev);
@@ -79,6 +85,7 @@ const Modeles = (() => {
       const r = at(pc('refrigerant_droit', 0, 0, { rot: -60, eau: true }), 'haut', tete, 'cote'); it.push(r);
       const al = at(pc('allonge', 0, 0, { rot: -60 }), 'haut', r, 'bas'); it.push(al);
       const er = at(pc('erlen', 0, 0, { liq: { niv: 0.2, coul: EAU } }), 'haut', al, 'bas', 0, 18); it.push(er);
+      support(it, b.x - 80, [[b.x, J(b, 'haut')[1] + 14]]); pinceRefrigerant(it, r);
       const tu = pc('tuyau'); const p0 = J(g, 'haut'), p1 = J(b, 'cote'); tu.x = p0[0]; tu.y = p0[1]; tu.sc = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 116; tu.rot = Math.atan2(p1[1] - p0[1], p1[0] - p0[0]) * 180 / Math.PI - 31; it.push(tu);
       return legendes(it, [[[g.x, g.y + 10], 'générateur de vapeur (eau)', 'gauche'], [[b.x + 15, b.y + 20], 'mélange à entraîner'], [J(r, 'haut', 40, 20), 'réfrigérant droit'], [J(er, 'haut', 10, 60), 'distillat']]);
     } },
@@ -191,6 +198,7 @@ const Modeles = (() => {
     const er = at(pc('erlen', 0, 0, { liq: { niv: 0.2, coul: hydro ? '#e7f1d6' : MILIEU } }), 'haut', al, 'bas', 0, 18); it.push(er);
     const elev2 = at(pc('elevateur'), 'dessus', er, 'bas'); it.push(elev2);
     support(it, b.x - 80, [[b.x, J(b, 'haut')[1] + 14]]);
+    pinceRefrigerant(it, r);
     const L = [[[th.x + 4, th.y - 150], 'thermomètre'], [J(tete, 'haut', 7, 30), 'tête de distillation'], [J(r, 'haut', 60, 40), 'réfrigérant droit'], [J(al, 'haut', 10, 20), 'allonge'], [J(er, 'haut', 10, 70), hydro ? 'distillat (hydrolat + huile essentielle)' : 'distillat'],
       [[b.x - 20, b.y + 10], hydro ? 'eau + matière végétale' : 'mélange à distiller', 'gauche'], [[cb.x - 55, cb.y + 20], 'chauffe-ballon agitateur', 'gauche'], [[elev.x - 50, elev.y + 30], 'support élévateur', 'gauche']];
     if (vg) L.push([[vg.x - 9, vg.y], 'colonne de Vigreux', 'gauche']);
