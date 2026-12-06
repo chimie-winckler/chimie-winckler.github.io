@@ -54,8 +54,11 @@ a { color: var(--accent); }
 @media (max-width: 980px) {
   .burger { display: block; }
   .entete nav { display: none; position: absolute; left: 0; right: 0; top: 60px; background: var(--carte);
-    border-bottom: 1px solid var(--bord); padding: 8px 16px 16px; }
+    border-bottom: 1px solid var(--bord); padding: 8px 16px 16px;
+    max-height: calc(100vh - 60px); max-height: calc(100dvh - 60px); overflow-y: auto; overscroll-behavior: contain;
+    box-shadow: 0 10px 24px rgba(0,0,0,.12); }
   .menu-ouvert .entete nav { display: block; }
+  .sous-menu a { padding: 5px 12px; font-size: .95rem; }
   .menu { flex-direction: column; }
   .sous-menu { display: block; position: static; border: 0; box-shadow: none; padding: 0 0 0 16px; }
 }
