@@ -175,10 +175,14 @@ const Modeles = (() => {
       return legendes(it, [[[ti.x - 30, ti.y - 60], 'titrateur automatique'], [[ti.x - 15, ti.y - 230], 'flacon de solution titrante'], [[ti.x + 49, ti.y - 280], 'garde (dessiccant)'], [[ti.x, ti.y - 150], 'unité de dosage (piston)'], [[po.x + 29, po.y - 206], 'support d’électrodes', 'droite'], [[el.x + 3, el.y - 150], 'électrode de pH combinée', 'droite'], [[be.x + 18, be.y - 20], 'solution titrée', 'droite'], [[po.x + 25, po.y - 30], 'agitateur', 'droite']], 'gauche');
     } },
     recristallisation: { nom: 'Recristallisation (dissolution à chaud)', f() {
-      const it = [], { b, bain, ag } = chauffage(it, 'bain', 'ballon', { niv: 0.35, coul: '#e9f3fb', solide: true });
-      const r = at(pc('refrigerant_droit', 0, 0, { eau: true }), 'bas', b, 'haut'); it.push(r);
-      support(it, b.x - 80, [[b.x, J(b, 'haut')[1] + 14], [r.x, r.y + 10, 15]]);
-      return legendes(it, [[J(r, 'haut', 0, 50), 'réfrigérant droit'], [[b.x + 18, b.y + 22], 'solide + solvant de recristallisation'], [[bain.x + 60, bain.y - 10], 'bain-marie'], [[ag.x + 50, ag.y + 15], 'agitateur magnétique chauffant']]);
+      const it = [], elev = pc('elevateur', 0, -60); it.push(elev);
+      const cb = at(pc('chauffe_ballon'), 'bas', elev, 'dessus'); it.push(cb);
+      const b = at(pc('ballon', 0, 0, { liq: { niv: 0.35, coul: '#e9f3fb', solide: true } }), 'bas', cb, 'nid', 0, 0); it.push(b);
+      const r = at(pc('refrigerant_boules', 0, 0, { eau: true }), 'bas', b, 'haut'); it.push(r);
+      const yb = J(b, 'haut')[1] + 14, yr = r.y + 10;
+      support(it, b.x - 80, [[b.x, yb], [r.x, yr, 19]]);
+      const t = J(r, 'haut'); const ep = pc('eprouvette', t[0] - 186, t[1] + 90, { rot: 55 }); it.push(ep);
+      return legendes(it, [[[t[0] - 112, t[1] + 34], 'éprouvette graduée (solvant chaud ajouté par le haut)', 'gauche'], [J(r, 'haut', 0, 60), 'réfrigérant à boules'], [[b.x - 84, yr], 'pince 3 doigts (non serrée)', 'gauche'], [[b.x - 84, yb], 'pince 2 doigts (serrée)', 'gauche'], [[b.x + 18, b.y + 22], 'solide brut + solvant de recristallisation'], [[cb.x + 50, cb.y + 5], 'chauffe-ballon'], [[elev.x + 40, elev.y + 15], 'support élévateur']]);
     } },
     extraction: { nom: 'Extraction liquide-liquide / lavage', f() {
       const it = [], bc = pc('becher', 0, 0, { liq: { niv: 0.2, coul: EAU } }); it.push(bc);
