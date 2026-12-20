@@ -62,24 +62,20 @@ const Rendu = (() => {
     return best;
   }
   // directions des doublets non liants, réparties symétriquement autour des liaisons
-  function directionsDoublets(occ, n) {
+  function directionsDoublets(occ, n, pref = -90) {   // doublets répartis SYMÉTRIQUEMENT : chacun dans le secteur libre le plus large, puis à intervalles égaux dans chaque secteur
     if (!n) return [];
-    const nm = a => ((a % 360) + 540) % 360 - 180;
-    if (!occ.length) return [0, 180, -90, 90].slice(0, n);
-    if (occ.length === 1) {
-      const b = occ[0];
-      if (n === 1) return [nm(b + 180)];
-      if (n === 2) return [nm(b + 180 + 38), nm(b + 180 - 38)];   // « toit » au-dessus de l'atome
-      return [nm(b + 180), nm(b + 90), nm(b - 90), nm(b)].slice(0, n);
+    const nm = a => ((a % 360) + 540) % 360 - 180, ec = (a, b) => Math.abs(nm(a - b));
+    if (!occ.length) return n === 3 ? [-90, 30, 150] : n === 1 ? [nm(pref)] : [...Array(n)].map((_, i) => nm(-90 + i * 360 / n));
+    const t = occ.map(x => ((x % 360) + 360) % 360).sort((x, y) => x - y);
+    const gaps = t.map((x, k) => ({ d: x, l: (k + 1 < t.length ? t[k + 1] : t[0] + 360) - x, k: 0 }));
+    for (let j = 0; j < n; j++) {
+      let best = null;
+      gaps.forEach(g => { const sc = g.l / (g.k + 2), mid = g.d + g.l / 2;
+        if (!best || sc > best.sc + 3 || (Math.abs(sc - best.sc) <= 3 && ec(mid, pref) < ec(best.g.d + best.g.l / 2, pref))) best = { g, sc }; });
+      best.g.k++;
     }
-    if (occ.length === 2 && Math.abs(Math.abs(nm(occ[0] - occ[1])) - 180) < 10) {   // liaisons opposées
-      const b = occ[0]; return [nm(b + 90), nm(b - 90), nm(b + 45), nm(b - 135)].slice(0, n);
-    }
-    // plus grand secteur libre : directions centrées sur sa bissectrice
-    const t = occ.map(x => (x + 360) % 360).sort((x, y) => x - y);
-    let deb = 0, larg = -1; t.forEach((x, i) => { const y = i + 1 < t.length ? t[i + 1] : t[0] + 360; if (y - x > larg) { larg = y - x; deb = x; } });
-    const m = deb + larg / 2, pas = Math.min(90, larg / (n + 0.6));
-    return [...Array(n)].map((_, i) => nm(m + (i - (n - 1) / 2) * pas));
+    const res = []; gaps.forEach(g => { for (let i = 1; i <= g.k; i++) res.push(nm(g.d + g.l * i / (g.k + 1))); });
+    return res;
   }
   // ───────── formule brute ─────────
   function brute(an, comp) {

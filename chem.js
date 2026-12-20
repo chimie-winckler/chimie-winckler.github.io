@@ -214,10 +214,58 @@ var Chem = (function () {
   /* ---------- Mécanismes : atomes placés, doublets, charges, flèches courbes ----------
      m = { atoms: [{id, x, y, lab, lp:[angles en degrés], q:'+'|'−', dq:'δ+'}], bonds: [[id1,id2,ordre]],
            plus: [[x,y]], arrows: [{from:{atom,lp}|{bond:[a,b]}, to:{atom}|{between:[a,b]}, bend}] } */
+  /* Répartition SYMÉTRIQUE des doublets non liants autour d'un atome :
+     chaque doublet va dans le secteur libre le plus large (en tenant compte de ceux déjà placés),
+     puis les doublets d'un même secteur y sont répartis à intervalles égaux. */
+  function repartirDoublets(occ, n, pref) {
+    if (!n) return [];
+    var nm = function (a) { return ((a % 360) + 540) % 360 - 180; }, ec = function (a, b) { return Math.abs(nm(a - b)); };
+    pref = pref === undefined ? -90 : pref;
+    if (!occ.length) { var r0 = [], st = n === 1 ? pref : -90; for (var i0 = 0; i0 < n; i0++) r0.push(nm(st + i0 * 360 / Math.max(n, 2))); return n === 3 ? [-90, 30, 150] : r0; }
+    var t = occ.map(function (x) { return ((x % 360) + 360) % 360; }).sort(function (a, b) { return a - b; });
+    var gaps = t.map(function (x, k) { var y = k + 1 < t.length ? t[k + 1] : t[0] + 360; return { d: x, l: y - x, k: 0 }; });
+    for (var j = 0; j < n; j++) {
+      var best = null;
+      gaps.forEach(function (g) {
+        var sc = g.l / (g.k + 2), mid = g.d + g.l / 2;
+        if (!best || sc > best.sc + 3 || (Math.abs(sc - best.sc) <= 3 && ec(mid, pref) < ec(best.g.d + best.g.l / 2, pref))) best = { g: g, sc: sc };
+      });
+      best.g.k++;
+    }
+    var res = [];
+    gaps.forEach(function (g) { for (var i = 1; i <= g.k; i++) res.push(nm(g.d + g.l * i / (g.k + 1))); });
+    return res;
+  }
+  function angleLibre(occ, pref) {
+    var nm = function (a) { return ((a % 360) + 540) % 360 - 180; }, best = pref, sc = -1;
+    for (var a = -180; a < 180; a += 5) {
+      var mm = occ.length ? Math.min.apply(null, occ.map(function (o2) { return Math.abs(nm(a - o2)); })) : 180, s2 = mm + (Math.abs(nm(a - pref)) < 50 ? 8 : 0);
+      if (s2 > sc) { sc = s2; best = a; }
+    }
+    return best;
+  }
   function mech(m, arrows, o) {
     o = o || {};
     var fs = o.size || 17, P = {}, body = '', S = 1;
-    m.atoms.forEach(function (a) { P[a.id] = a; });
+    m.atoms.forEach(function (a) { P[a.id] = a; a._occ = []; });
+    m.bonds.forEach(function (b) { var p = P[b[0]], q = P[b[1]]; p._occ.push(Math.atan2(q.y - p.y, q.x - p.x) * 180 / Math.PI); q._occ.push(Math.atan2(p.y - q.y, p.x - q.x) * 180 / Math.PI); });
+    var nmA = function (x) { return ((x % 360) + 540) % 360 - 180; };
+    m.atoms.forEach(function (a) {
+      var donnes = a.lp || [];
+      a._lp = repartirDoublets(a._occ, donnes.length, a.lpPref !== undefined ? a.lpPref : (a.q ? Math.atan2(a.qy || -13, a.qx || 13) * 180 / Math.PI + 180 : -90));
+      a._map = {};
+      if (donnes.length) { // associe chaque angle donné (utilisé par les flèches) à la position symétrique la plus proche
+        var perms = function (arr) { if (arr.length < 2) return [arr]; var r = []; arr.forEach(function (x, i) { perms(arr.slice(0, i).concat(arr.slice(i + 1))).forEach(function (q) { r.push([x].concat(q)); }); }); return r; };
+        var bestP = null, bestC = 1e9;
+        perms(a._lp.map(function (_, i) { return i; })).forEach(function (pm) { var c = 0; donnes.forEach(function (d, i) { c += Math.abs(nmA(d - a._lp[pm[i]])); }); if (c < bestC) { bestC = c; bestP = pm; } });
+        donnes.forEach(function (d, i) { a._map[d] = a._lp[bestP[i]]; });
+      }
+      // charge et charge partielle : jamais sur un doublet ni sur une liaison
+      var occT = a._occ.concat(a._lp), libre = function (dx, dy) { var ang = Math.atan2(dy, dx) * 180 / Math.PI; return Math.min.apply(null, a._lp.length ? a._lp.map(function (o2) { return Math.abs(nmA(ang - o2)); }) : [180]) >= 35; };
+      if (a.q) { var qx = a.qx || 13, qy = a.qy || -13; if (!libre(qx, qy)) { var aq = angleLibre(occT, Math.atan2(qy, qx) * 180 / Math.PI) * Math.PI / 180, rq = Math.max(22, Math.hypot(qx, qy)); a.qx = Math.cos(aq) * rq; a.qy = Math.sin(aq) * rq; } }
+      if (a.dq) { var ex = a.dqx || 0, ey = a.dqy || -20; if (!libre(ex, ey)) { var ad = angleLibre(occT.concat(a.q ? [Math.atan2(a.qy, a.qx) * 180 / Math.PI] : []), Math.atan2(ey, ex) * 180 / Math.PI) * Math.PI / 180, rd = Math.max(22, Math.hypot(ex, ey)); a.dqx = Math.cos(ad) * rd; a.dqy = Math.sin(ad) * rd + 4; } }
+    });
+    function distLp(a, ang) { var r = ang * Math.PI / 180, rx = Math.max(14, (a.lab ? (a.r || 11) : 0) + 4), ry = 14, c = Math.cos(r) / rx, s2 = Math.sin(r) / ry; return 1 / Math.sqrt(c * c + s2 * s2); }
     m.bonds.forEach(function (b) {
       var p = P[b[0]], q = P[b[1]], dx = q.x - p.x, dy = q.y - p.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
       var r1 = p.lab ? (p.r || 11) : 0, r2 = q.lab ? (q.r || 11) : 0, x1 = p.x + ux * r1, y1 = p.y + uy * r1, x2 = q.x - ux * r2, y2 = q.y - uy * r2;
@@ -228,14 +276,14 @@ var Chem = (function () {
     });
     m.atoms.forEach(function (a) {
       if (a.lab) body += labelBox(a.x, a.y, a.lab, fs * 0.9) + txt(a.x, a.y, a.lab, { size: fs, nosub: false });
-      (a.lp || []).forEach(function (ang) { var r = ang * Math.PI / 180, cx = a.x + Math.cos(r) * 14, cy = a.y + Math.sin(r) * 14, tx = -Math.sin(r) * 6, ty = Math.cos(r) * 6; body += line(cx - tx, cy - ty, cx + tx, cy + ty, { w: 2 }); });
+      a._lp.forEach(function (ang) { var r = ang * Math.PI / 180, dd = distLp(a, ang), cx = a.x + Math.cos(r) * dd, cy = a.y + Math.sin(r) * dd, tx = -Math.sin(r) * 6, ty = Math.cos(r) * 6; body += line(cx - tx, cy - ty, cx + tx, cy + ty, { w: 2 }); });
       if (a.q) body += '<circle cx="' + (a.x + (a.qx || 13)) + '" cy="' + (a.y + (a.qy || -13)) + '" r="7" fill="#fff" stroke="#1f2a30" stroke-width="1.3"/>' + txt(a.x + (a.qx || 13), a.y + (a.qy || -13) - 0.5, a.q === '+' ? '+' : '−', { size: 12 });
       if (a.dq) body += txt(a.x + (a.dqx || 0), a.y + (a.dqy || -20), a.dq, { size: 12, color: '#c0392b' });
     });
     (m.plus || []).forEach(function (p) { body += txt(p[0], p[1], '+', { size: 20 }); });
     (m.text || []).forEach(function (t) { body += txt(t[0], t[1], t[2], { size: t[3] || 14 }); });
     function pt(e) {
-      if (e.atom && e.lp !== undefined) { var a = P[e.atom], r = e.lp * Math.PI / 180; return [a.x + Math.cos(r) * 15, a.y + Math.sin(r) * 15]; }
+      if (e.atom && e.lp !== undefined) { var a = P[e.atom], ang = a._map[e.lp] !== undefined ? a._map[e.lp] : e.lp, r = ang * Math.PI / 180, dd = distLp(a, ang) + 1; return [a.x + Math.cos(r) * dd, a.y + Math.sin(r) * dd]; }
       if (e.bond) { // milieu du trait réellement dessiné (hors étiquettes)
         var p = P[e.bond[0]], q = P[e.bond[1]], bx = q.x - p.x, by = q.y - p.y, bl = Math.hypot(bx, by) || 1;
         var ra = p.lab ? (p.r || 11) : 0, rb = q.lab ? (q.r || 11) : 0, t = (ra + (bl - rb)) / 2 / bl;
@@ -408,5 +456,5 @@ var Chem = (function () {
   function inverser(spec) { return { at: spec.at.map(function (t) { var u = t.slice(); if (u[5] === 'w') u[5] = 'h'; else if (u[5] === 'h') u[5] = 'w'; return u; }), cy: spec.cy }; }
   var MA = { H: 1, C: 12, N: 14, O: 16, F: 19, P: 31, S: 32, Cl: 35.5, Br: 79.9, I: 126.9 };
   function masse(sm) { var at = parse(sm), m = 0; at.forEach(function (a, i) { var b = a.nb.reduce(function (s, e) { return s + e[1]; }, 0) + (i === 0 ? 1 : 0); m += MA[a.el] + Math.max(0, (VAL[a.el] || 0) - b) * MA.H; }); return m; }
-  return { molGraphe: molGraphe, centres: centres, descBranche: descBranche, molSvg: molSvg, inverser: inverser, vue3d: vue3d, rs3d: rs3d, masse: masse, topo: topo, tree: tree, cmp: cmp, rank: rank, why: why, rs: rs, cram: cram, alkene: alkene, ze: ze, mech: mech, txt: txt };
+  return { molGraphe: molGraphe, centres: centres, descBranche: descBranche, molSvg: molSvg, inverser: inverser, vue3d: vue3d, rs3d: rs3d, masse: masse, topo: topo, tree: tree, cmp: cmp, rank: rank, why: why, rs: rs, cram: cram, alkene: alkene, ze: ze, mech: mech, txt: txt, repartirDoublets: repartirDoublets };
 })();

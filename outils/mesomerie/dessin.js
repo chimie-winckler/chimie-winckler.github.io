@@ -6,20 +6,20 @@ const MesoDessin = (() => {
   const nm = a => ((a % 360) + 540) % 360 - 180;
   const ecartAng = (a, b) => Math.abs(nm(a - b));
 
-  function directions(occ, n) {             // directions des doublets, réparties autour des liaisons (« toit » sur O terminal)
+  function directions(occ, n, pref = -90) {   // doublets répartis SYMÉTRIQUEMENT : chacun dans le secteur libre le plus large, puis à intervalles égaux dans chaque secteur
     if (!n) return [];
-    if (!occ.length) return [0, 180, -90, 90].slice(0, n);
-    if (occ.length === 1) {
-      const b = occ[0];
-      if (n === 1) return [nm(b + 180)];
-      if (n === 2) return [nm(b + 180 + 38), nm(b + 180 - 38)];
-      return [nm(b + 180), nm(b + 90), nm(b - 90), nm(b)].slice(0, n);
+    const nm = a => ((a % 360) + 540) % 360 - 180, ec = (a, b) => Math.abs(nm(a - b));
+    if (!occ.length) return n === 3 ? [-90, 30, 150] : n === 1 ? [nm(pref)] : [...Array(n)].map((_, i) => nm(-90 + i * 360 / n));
+    const t = occ.map(x => ((x % 360) + 360) % 360).sort((x, y) => x - y);
+    const gaps = t.map((x, k) => ({ d: x, l: (k + 1 < t.length ? t[k + 1] : t[0] + 360) - x, k: 0 }));
+    for (let j = 0; j < n; j++) {
+      let best = null;
+      gaps.forEach(g => { const sc = g.l / (g.k + 2), mid = g.d + g.l / 2;
+        if (!best || sc > best.sc + 3 || (Math.abs(sc - best.sc) <= 3 && ec(mid, pref) < ec(best.g.d + best.g.l / 2, pref))) best = { g, sc }; });
+      best.g.k++;
     }
-    if (occ.length === 2 && Math.abs(ecartAng(occ[0], occ[1]) - 180) < 10) { const b = occ[0]; return [nm(b - 90), nm(b + 90), nm(b + 45), nm(b - 135)].slice(0, n); }
-    const t = occ.map(x => (x + 360) % 360).sort((x, y) => x - y);
-    let deb = 0, larg = -1; t.forEach((x, i) => { const y = i + 1 < t.length ? t[i + 1] : t[0] + 360; if (y - x > larg) { larg = y - x; deb = x; } });
-    const m = deb + larg / 2, pas = Math.min(80, larg / (n + 0.6));
-    return [...Array(n)].map((_, i) => nm(m + (i - (n - 1) / 2) * pas));
+    const res = []; gaps.forEach(g => { for (let i = 1; i <= g.k; i++) res.push(nm(g.d + g.l * i / (g.k + 1))); });
+    return res;
   }
   function angleLibre(occ, pref = -45) {
     let best = pref, sc = -1;
@@ -63,13 +63,8 @@ const MesoDessin = (() => {
       const occ = angs.concat(hVis ? [prefixe ? 180 : 0] : []);
       const A = an.at[i], slots = [];
       const nb = A.paires + A.radical + A.lacune;
-      let dirs = directions(occ.concat(vers), nb);
-      // un seul doublet et une flèche qui en part : on le place dans l'espace libre le plus proche de la cible
-      if (nb === 1 && opt.vise && opt.vise[i] !== undefined) {
-        const t = occ.concat(vers).map(x => (x + 360) % 360).sort((x, y) => x - y), cand = [];
-        t.forEach((x, k) => { const y = k + 1 < t.length ? t[k + 1] : t[0] + 360; if (y - x >= 90) cand.push(nm(x + (y - x) / 2)); });
-        if (cand.length) dirs = [cand.sort((x, y) => ecartAng(x, opt.vise[i]) - ecartAng(y, opt.vise[i]))[0]];
-      }
+      // une flèche part d'un doublet : à symétrie égale, on choisit le côté tourné vers la cible
+      const dirs = directions(occ.concat(vers), nb, opt.vise && opt.vise[i] !== undefined ? opt.vise[i] : -90);
       // électron célibataire / lacune : au milieu de la série
       const types = Array(A.paires).fill('p');
       const mil = Math.floor(types.length / 2);
