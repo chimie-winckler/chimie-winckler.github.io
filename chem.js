@@ -277,6 +277,7 @@ var Chem = (function () {
     m.atoms.forEach(function (a) {
       if (a.lab) body += labelBox(a.x, a.y, a.lab, fs * 0.9) + txt(a.x, a.y, a.lab, { size: fs, nosub: false });
       a._lp.forEach(function (ang) { var r = ang * Math.PI / 180, dd = distLp(a, ang), cx = a.x + Math.cos(r) * dd, cy = a.y + Math.sin(r) * dd, tx = -Math.sin(r) * 6, ty = Math.cos(r) * 6; body += line(cx - tx, cy - ty, cx + tx, cy + ty, { w: 2 }); });
+      if (a.vac !== undefined) { var rv = a.vac * Math.PI / 180, dv = distLp(a, a.vac) + 2, vx = a.x + Math.cos(rv) * dv, vy = a.y + Math.sin(rv) * dv; body += '<rect x="' + (vx - 4.5).toFixed(1) + '" y="' + (vy - 3).toFixed(1) + '" width="9" height="6" fill="none" stroke="#c0392b" stroke-width="1.4" transform="rotate(' + (a.vac + 90) + ' ' + vx.toFixed(1) + ' ' + vy.toFixed(1) + ')"/>'; }
       if (a.q) body += '<circle cx="' + (a.x + (a.qx || 13)) + '" cy="' + (a.y + (a.qy || -13)) + '" r="7" fill="#fff" stroke="#1f2a30" stroke-width="1.3"/>' + txt(a.x + (a.qx || 13), a.y + (a.qy || -13) - 0.5, a.q === '+' ? '+' : '−', { size: 12 });
       if (a.dq) body += txt(a.x + (a.dqx || 0), a.y + (a.dqy || -20), a.dq, { size: 12, color: '#c0392b' });
     });
