@@ -1,0 +1,34 @@
+name: Notifications
+on:
+  push:
+    branches: [main]
+    paths: [annonces.html]
+  workflow_dispatch:
+    inputs:
+      titre:
+        description: Titre de la notification
+        required: true
+      message:
+        description: Texte de la notification
+        required: true
+      lien:
+        description: Lien ouvert en touchant la notification (facultatif)
+        required: false
+        default: https://chimie-winckler.github.io/
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Nouvelle(s) annonce(s)
+        if: github.event_name == 'push'
+        run: |
+          git fetch --depth=1 origin "${{ github.event.before }}" || true
+          python3 outils/notifier.py "${{ github.event.before }}"
+      - name: Notification manuelle
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          TITRE: ${{ inputs.titre }}
+          MESSAGE: ${{ inputs.message }}
+          LIEN: ${{ inputs.lien }}
+        run: python3 outils/notifier.py --manuel "$TITRE" "$MESSAGE" "$LIEN"
