@@ -205,8 +205,8 @@ const Modeles = (() => {
     const tete = at(pc('tete_distillation'), 'bas', bas, 'haut'); it.push(tete);
     const th = pc('thermometre'); const tq = J(tete, 'cote'); th.x = tete.x; th.y = J(tete, 'cote')[1] - 2; it.push(th);
     const r = at(pc('refrigerant_droit', 0, 0, { rot: -60, eau: true }), 'haut', tete, 'cote'); it.push(r);
-    const al = at(pc('allonge', 0, 0, { rot: -60 }), 'haut', r, 'bas'); it.push(al);
-    const er = at(pc('erlen', 0, 0, { liq: { niv: 0.2, coul: hydro ? '#e7f1d6' : MILIEU } }), 'haut', al, 'bas', 0, 18); it.push(er);
+    const al = at(pc('allonge', 0, 0, { rot: -60 }), 'haut', r, 'bas');
+    const er = at(pc('erlen', 0, 0, { liq: { niv: 0.2, coul: hydro ? '#e7f1d6' : MILIEU } }), 'haut', al, 'bas', 0, 18); it.push(er, al);
     const elev2 = at(pc('elevateur'), 'dessus', er, 'bas'); it.push(elev2);
     support(it, b.x - 80, [[b.x, J(b, 'haut')[1] + 14]]);
     pinceRefrigerant(it, r);

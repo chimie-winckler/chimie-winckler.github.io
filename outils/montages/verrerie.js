@@ -128,8 +128,10 @@ const Verrerie = (() => {
       dessin: () => { const d = 'M-10,0 L-7,-4 L-7,-66 M7,-66 L7,-44 L53,-31.5 M49.4,-18 L7,-29.5 L7,-4 L10,0'; return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(d, 'trait'); },
       haut: -66, bas: 0, joints: { bas: [0, 0, 90], haut: [0, -66, -90], cote: [51.2, -24.8, 15] } },
     allonge: { nom: 'Allonge coudée', cat: 'Réfrigérants et distillation',
-      dessin: () => P('M-7,-30 L-7,2 L-32,40 M7,-30 L7,8 L-18,46 M5,-4 L20,-12', 'trait') + Ln(-8.5, -24, -8.5, -30, 'rodage') + Ln(8.5, -24, 8.5, -30, 'rodage'),
-      joints: { haut: [0, -30, -90], bas: [-25, 43, 150] } },
+      // rodage femelle, coude à 60°, prise latérale à olive, bec effilé
+      dessin: () => { const d = 'M9.5,-30 L9.5,-13 L7,-9 L7,-8 A29,29 0 0 1 -7.5,17.1 L-9.7,18.4 M-15.7,21.9 L-21.4,25.1 L-27.4,24.7 L-49.0,37.2 L-50.0,29.4 L-31.0,18.4 L-28.4,13.0 L-14.5,5.0 A15,15 0 0 0 -7,-8 L-7,-9 L-9.5,-13 L-9.5,-30', p = 'M-9.7,18.4 L-7.2,22.7 L-5.0,23.8 L-4.2,27.9 L-2.0,29.0 L-1.7,33.4 L-6.7,36.3 L-10.4,33.8 L-10.2,31.4 L-13.4,28.6 L-13.2,26.2 L-15.7,21.9';
+        return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(p + ' Z', 'verre-fond') + P(d, 'trait') + P(p, 'trait') + P('M-9.5,-30 L9.5,-30', 'rodage'); },
+      haut: -30, bas: 50, joints: { haut: [0, -30, -90], bas: [-18.8, 15.6, 150], vide: [-4.2, 34.8, 60] } },
     allonge_prise: { nom: 'Allonge à prise latérale', cat: 'Réfrigérants et distillation',
       dessin: () => { const d = 'M1.8,-7 C27,-1 39,10 39,34 L39,40 M39,48 L39,100 L35.5,108 L35.5,172 M28.5,172 L28.5,108 L25,100 L25,34 C25,18 17,12 -1.7,7';
         return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(d, 'trait') + P('M39,40 L59,40 M39,48 L59,48', 'trait'); },
