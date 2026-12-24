@@ -42,6 +42,17 @@ const Verrerie = (() => {
   const robinet = (x, y) => R(x - 9, y - 4, 18, 8, 'robinet', 2) + Ln(x + 9, y, x + 17, y, 'trait');
   const grads = (x, y0, y1, n, w = 6) => { let s = ''; for (let k = 0; k <= n; k++) { const y = y0 + (y1 - y0) * k / n; s += Ln(x, y, x + (k % 5 ? w * 0.6 : w), y, 'grad'); } return s; };
 
+  // tube de verre fin (contour + intérieur)
+  const tubeV = d => `<path class="tube-ext" d="${d}"/><path class="tube-int" d="${d}"/>`;
+  const bague = (x, y, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r})">${R(-8.5, -9, 17, 12)}</g>`;
+  // garde à CaCl2 : grains irréguliers tassés entre deux tampons de coton
+  const GRAINS = (() => {
+    let g = 0, n = 0; const pts = []; g = 7; const h = () => (g = (g * 16807) % 2147483647) / 2147483647;
+    for (; n < 30000 && pts.length < 170; n++) { const r = n < 4000 ? 2.4 + h() * 1.4 : 1.5 + h() * 0.8, x = 20 + r + h() * (62 - 2 * r), y = -13.2 + r + h() * (26.4 - 2 * r); if (pts.every(p => Math.hypot(p[0] - x, p[1] - y) > (p[2] + r) * 0.93)) pts.push([x, y, r]); }
+    return pts.map(([x, y, r]) => { const a = h() * 6; return `<polygon class="grain" points="${[0, 1, 2, 3, 4, 5].map(i => { const t = a + i * Math.PI / 3, q = r * (0.82 + h() * 0.3); return (x + q * Math.cos(t)).toFixed(1) + ',' + (y + q * Math.sin(t)).toFixed(1); }).join(' ')}"/>`; }).join('');
+  })();
+  const coton = x => R(x, -13.4, 11, 26.8, 'coton', 4) + [0, 1, 2, 3].map(i => P(`M${x + 2},${-9 + i * 6} q3.5,-3.5 7,0`, 'coton-l')).join('');
+
   const pieces = {
     // ───── récipients ─────
     ballon: { nom: 'Ballon monocol', cat: 'Récipients',
@@ -54,7 +65,7 @@ const Verrerie = (() => {
       joints: { haut: [0, -74, -90], cote: [46.5, -57, -53], bas: [0, 40, 90] } },
     tricol: { nom: 'Ballon tricol', cat: 'Récipients',
       dessin: () => P('M-7,-76 L-7,-40 A40,40 0 0 0 -20,-34 L-41,-61 L-52,-53 L-31,-25 A40,40 0 1 0 31,-25 L52,-53 L41,-61 L20,-34 A40,40 0 0 0 7,-40 L7,-76'),
-      interieur: () => 'M-7,-76 L-7,-40 A40,40 0 0 0 -20,-34 L-41,-61 L-52,-53 L-31,-25 A40,40 0 1 0 31,-25 L52,-53 L41,-61 L20,-34 A40,40 0 0 0 7,-40 L7,-76 Z', haut: -76, bas: 40,
+      interieur: () => 'M-7,-76 L-7,-40 A40,40 0 0 0 -20,-34 L-41,-61 L-52,-53 L-31,-25 A40,40 0 1 0 31,-25 L52,-53 L41,-61 L20,-34 A40,40 0 0 0 7,-40 L7,-76 Z', haut: -76, bas: 40, deuxPhases: true,
       joints: { haut: [0, -76, -90], gauche: [-46.5, -57, -127], droite: [46.5, -57, -53], bas: [0, 40, 90] } },
     becher: { nom: 'Bécher', cat: 'Récipients',
       dessin: () => P('M-38,-100 L-34,-96 L-34,0 L34,0 L34,-100') + grads(-30, -80, -20, 6),
@@ -109,9 +120,20 @@ const Verrerie = (() => {
     tete_distillation: { nom: 'Tête de distillation', cat: 'Réfrigérants et distillation',
       dessin: () => P('M-7,50 L-7,-40 M7,50 L7,-22 L58,8 M7,-40 L7,-36 L64,-3', 'trait') + col(0, -40, -50) + Ln(-8.5, 44, -8.5, 50, 'rodage') + Ln(8.5, 44, 8.5, 50, 'rodage'),
       haut: -50, bas: 50, joints: { bas: [0, 50, 90], haut: [0, -50, -90], cote: [61, 2.5, 30] } },
+    tete_claisen: { nom: 'Tête de Claisen', cat: 'Réfrigérants et distillation',
+      dessin: () => { const d = 'M-7,0 L-7,-20 L-9,-26 L-9,-102 M9,-102 L9,-64 C34,-65 50,-72 50,-92 L50,-120 M70,-120 L70,-90 C70,-58 42,-45 9,-44 L9,-26 L7,-20 L7,0';
+        return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(d, 'trait') + Ln(-10.5, 0, 10.5, 0, 'rodage') + Ln(48, -120, 72, -120, 'rodage'); },
+      haut: -120, bas: 0, joints: { bas: [0, 0, 90], haut: [0, -102, -90], cote: [60, -120, -90] } },
+    tete_75: { nom: 'Tête de distillation (75°)', cat: 'Réfrigérants et distillation',
+      dessin: () => { const d = 'M-10,0 L-7,-4 L-7,-66 M7,-66 L7,-44 L53,-31.5 M49.4,-18 L7,-29.5 L7,-4 L10,0'; return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(d, 'trait'); },
+      haut: -66, bas: 0, joints: { bas: [0, 0, 90], haut: [0, -66, -90], cote: [51.2, -24.8, 15] } },
     allonge: { nom: 'Allonge coudée', cat: 'Réfrigérants et distillation',
       dessin: () => P('M-7,-30 L-7,2 L-32,40 M7,-30 L7,8 L-18,46 M5,-4 L20,-12', 'trait') + Ln(-8.5, -24, -8.5, -30, 'rodage') + Ln(8.5, -24, 8.5, -30, 'rodage'),
       joints: { haut: [0, -30, -90], bas: [-25, 43, 150] } },
+    allonge_prise: { nom: 'Allonge à prise latérale', cat: 'Réfrigérants et distillation',
+      dessin: () => { const d = 'M1.8,-7 C27,-1 39,10 39,34 L39,40 M39,48 L39,100 L35.5,108 L35.5,172 M28.5,172 L28.5,108 L25,100 L25,34 C25,18 17,12 -1.7,7';
+        return P(d.replace(/ M/g, ' L') + ' Z', 'verre-fond') + P(d, 'trait') + P('M39,40 L59,40 M39,48 L59,48', 'trait'); },
+      haut: -7, bas: 172, joints: { haut: [0, 0, 195], bas: [32, 112, 90], vide: [59, 44, 0] } },
     dean_stark: { nom: 'Dean-Stark', cat: 'Réfrigérants et distillation',
       // tube collecteur gradué à gauche (réfrigérant au-dessus), bras de retour à droite (vers le ballon)
       dessin: () => P('M-88,-210 L-88,-32 L-84,-22 L-84,-14 M-72,-210 L-72,-160 M-72,-144 L-72,-32 L-76,-22 L-76,-14', 'trait')
@@ -149,8 +171,11 @@ const Verrerie = (() => {
       dessin: () => P('M-40,-54 L0,-4 L40,-54', 'filtre'), joints: { bas: [0, 0, 90] } },
     bouchon: { nom: 'Bouchon', cat: 'Ajout et séparation', dessin: () => P('M-10,0 L10,0 L8,-14 L-8,-14 Z', 'bouchon'), joints: { bas: [0, 0, 90] } },
     garde_cacl2: { nom: 'Garde à chlorure de calcium', cat: 'Ajout et séparation',
-      dessin: () => P('M-5,40 L-5,10 L-12,0 L-12,-60 L12,-60 L12,0 L5,10 L5,40', 'trait') + (() => { let s = ''; for (let y = -50; y < -5; y += 8) for (let x = -8; x <= 8; x += 8) s += C(x + (y % 16 ? 4 : 0), y, 2.6, 'grain'); return s; })() + Ln(-6.5, 34, -6.5, 40, 'rodage') + Ln(6.5, 34, 6.5, 40, 'rodage'),
-      joints: { bas: [0, 40, 90] } },
+      dessin: () => { const d = 'M-6,0 L-8,-24 L-6,-28 L-6,-40 C-6,-56 0,-64 12,-64 L18,-64 C23,-64 24,-72 30,-72 L106,-72 C113,-72 113,-63 119,-63 L134,-63 L134,-53 L119,-53 C113,-53 113,-44 106,-44 L30,-44 C24,-44 23,-52 18,-52 L14,-52 C8,-52 6,-48 6,-40 L6,-28 L8,-24 L6,0';
+        return P(d + ' Z', 'verre-fond') + `<g transform="translate(18 -58)">${GRAINS}${coton(9)}${coton(82)}</g>` + P(d, 'trait') + P('M-6,0 L-8,-24 L8,-24 L6,0 Z M-7.5,-18 L7.5,-18 M-7,-12 L7,-12 M-6.5,-6 L6.5,-6', 'trait'); },
+      haut: -72, bas: 0, joints: { bas: [0, 0, 90], sortie: [134, -58, 0] } },
+    bouchon_boule: { nom: 'Bouchon de verre à boule', cat: 'Ajout et séparation',
+      dessin: () => P('M-6,8 L-8,-3 L8,-3 L6,8 Z') + C(0, -10, 7.5), haut: -18, bas: 8, joints: { bas: [0, 0, 90] } },
     // ───── gaz ─────
     flacon_laveur: { nom: 'Flacon laveur (barboteur)', cat: 'Gaz',
       dessin: () => P('M-30,-70 L-30,0 L30,0 L30,-70 L18,-82 L-18,-82 Z') + P('M-8,-110 L-8,-12 M8,-110 L8,-60 M-8,-110 L-20,-110 M8,-110 L20,-110', 'trait'),
@@ -158,6 +183,11 @@ const Verrerie = (() => {
     flacon_garde: { nom: 'Flacon de garde', cat: 'Gaz',
       dessin: () => P('M-30,-70 L-30,0 L30,0 L30,-70 L18,-82 L-18,-82 Z') + P('M-8,-110 L-8,-60 M8,-110 L8,-60 M-8,-110 L-20,-110 M8,-110 L20,-110', 'trait'),
       interieur: () => 'M-30,-70 L-30,0 L30,0 L30,-70 Z', haut: -70, bas: 0, joints: { entree: [-20, -110, 180], sortie: [20, -110, 0] } },
+    tube_surete: { nom: 'Tube de sûreté', cat: 'Gaz',
+      dessin: () => tubeV('M0,-158 L0,72') + bague(0, 0), haut: -158, bas: 72, joints: { bas: [0, 0, 90] } },
+    tube_vapeur: { nom: 'Tube d’amenée de vapeur', cat: 'Gaz',
+      // du col vertical du générateur au col oblique du ballon, jusqu'au fond du mélange
+      dessin: () => tubeV('M0,16 L0,-98 Q0,-113 15,-113 L40,-113 Q50,-113 56,-106 L212,94') + bague(0, 0) + bague(153.5, 17, -37), haut: -113, bas: 94, joints: { a: [0, 0, 90], b: [153.5, 17, 127] } },
     tuyau: { nom: 'Tuyau', cat: 'Gaz', dessin: () => P('M0,0 C40,0 60,60 100,60', 'tuyau'), joints: { a: [0, 0, 180], b: [100, 60, 0] } },
     // ───── chauffage, agitation, support ─────
     chauffe_ballon: { nom: 'Chauffe-ballon', cat: 'Chauffage et support',

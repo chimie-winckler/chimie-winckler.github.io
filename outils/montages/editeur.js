@@ -42,7 +42,7 @@ const Montage = (() => {
     let eau = '';
     if (it.eau && d.eau) {
       const [xe, ye] = d.joints.eau_entree, [xs, ys] = d.joints.eau_sortie;
-      eau = `<g class="eau"><path d="M${xe + 26},${ye} L${xe + 2},${ye} M${xe + 8},${ye - 5} L${xe + 2},${ye} L${xe + 8},${ye + 5}"/><path d="M${xs + 2},${ys} L${xs + 26},${ys} M${xs + 20},${ys - 5} L${xs + 26},${ys} L${xs + 20},${ys + 5}"/><text x="${xe + 30}" y="${ye + 4}" class="petit g" transform="${it.flip ? `scale(-1 1) translate(${-2 * (xe + 30)} 0)` : ''}">eau</text><text x="${xs + 30}" y="${ys + 4}" class="petit g">eau</text></g>`;
+      eau = `<g class="eau"><path d="M${xe + 26},${ye} L${xe + 2},${ye} M${xe + 8},${ye - 5} L${xe + 2},${ye} L${xe + 8},${ye + 5}"/><path d="M${xs + 2},${ys} L${xs + 26},${ys} M${xs + 20},${ys - 5} L${xs + 26},${ys} L${xs + 20},${ys + 5}"/><text x="${xe + 30}" y="${ye + 4}" class="petit g"${it.flip ? ' text-anchor="end"' : ''} transform="${it.flip ? `scale(-1 1) translate(${-2 * (xe + 30)} 0)` : ''}">eau</text><text x="${xs + 30}" y="${ys + 4}" class="petit g"${it.flip ? ' text-anchor="end"' : ''} transform="${it.flip ? `scale(-1 1) translate(${-2 * (xs + 30)} 0)` : ''}">eau</text></g>`;
     }
     // teinte du verre dessinée SOUS le liquide (sinon le remplissage du verre masque le liquide)
     const fond = d.interieur ? `<path class="verre-fond" d="${d.interieur()}"/>` : '';

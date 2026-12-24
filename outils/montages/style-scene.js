@@ -29,6 +29,8 @@ window.MONTAGE_STYLE = function (mode) {
   .cartouche{fill:${nb ? '#fff' : '#efe3c8'};stroke:${K};stroke-width:1;stroke-dasharray:3 2}
   .fritte{stroke:${K};stroke-width:2;stroke-dasharray:2 2}
   .filtre{fill:${nb ? '#fff' : '#fffaf0'};stroke:${K};stroke-width:1;stroke-dasharray:4 2}
+  .tube-ext{fill:none;stroke:${K};stroke-width:7.4;stroke-linejoin:round} .tube-int{fill:none;stroke:${nb ? '#fff' : '#f3f9fd'};stroke-width:4.8;stroke-linejoin:round}
+  .coton{fill:${nb ? '#fff' : '#f3efe6'};stroke:${nb ? K : '#8b8576'};stroke-width:.8} .coton-l{fill:none;stroke:${nb ? K : '#8b8576'};stroke-width:.7}
   .tuyau{fill:none;stroke:${nb ? K : '#8d8d8d'};stroke-width:5;stroke-linecap:round}
   .grain{fill:#fff;stroke:${K};stroke-width:.6}
   .liquide{opacity:${c.liq}${nb ? ';fill:#cfcfcf !important' : ''}}
@@ -103,6 +105,8 @@ window.MONTAGE_STYLE_ILLU = (() => {
   .cartouche{fill:#efe3c8;stroke:${K};stroke-width:1;stroke-dasharray:3 2}
   .fritte{stroke:${K};stroke-width:2;stroke-dasharray:2 2}
   .filtre{fill:#fffaf0;stroke:${K};stroke-width:1;stroke-dasharray:4 2}
+  .tube-ext{fill:none;stroke:${K};stroke-width:7;stroke-linejoin:round} .tube-int{fill:none;stroke:#eaf3f9;stroke-width:4.8;stroke-linejoin:round}
+  .coton{fill:#f3efe6;stroke:#8b8576;stroke-width:.8} .coton-l{fill:none;stroke:#8b8576;stroke-width:.7}
   .tuyau{fill:none;stroke:#9fd8cf;stroke-width:5;stroke-linecap:round}
   .grain{fill:#fff;stroke:${K};stroke-width:.6}
   .liquide{opacity:.62}
