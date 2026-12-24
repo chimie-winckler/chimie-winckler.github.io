@@ -103,6 +103,9 @@ def fermer(mdp, clair):
             open(dst, 'wb').write(chiffre(k, open(f, 'rb').read()))
             if src == DOS: os.remove(f)
     print(len(pages()), 'pages fermées,', len(pdfs), 'PDF')
+    # index de recherche des rubriques protégées (recherche-protege.enc)
+    import subprocess
+    subprocess.run([sys.executable, '-B', os.path.join(R, 'outils', 'recherche.py'), mdp], check=False)
 
 if __name__ == '__main__':
     {'ouvrir': ouvrir, 'fermer': fermer}[sys.argv[1]](sys.argv[2], sys.argv[3])

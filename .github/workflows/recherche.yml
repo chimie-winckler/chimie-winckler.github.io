@@ -1,0 +1,26 @@
+name: Index de recherche
+on:
+  push:
+    branches: [main]
+    paths: ['**.html', 'Ressources site internet/**', 'outils/recherche.py']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: recherche
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install beautifulsoup4 pypdf
+      - run: python -B outils/recherche.py
+      - name: Enregistrer si l'index a changé
+        run: |
+          if git diff --quiet -- recherche-index.json; then echo "Index inchangé"; exit 0; fi
+          git config user.name "recherche-bot"
+          git config user.email "recherche-bot@users.noreply.github.com"
+          git add recherche-index.json && git commit -m "Recherche : index mis à jour automatiquement"
+          git pull --rebase && git push
