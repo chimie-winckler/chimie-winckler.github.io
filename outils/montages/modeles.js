@@ -77,24 +77,23 @@ const Modeles = (() => {
     distillation_fractionnee: { nom: 'Distillation fractionnée', f() { return distillation(true); } },
     hydrodistillation: { nom: 'Hydrodistillation', f() { return distillation(false, true); } },
     entrainement: { nom: 'Entraînement à la vapeur d’eau', f() {
-      // d'après le schéma d'origine : générateur avec tube de sûreté, vapeur par le col oblique du tricol, tête de Claisen sur le col central
+      // d'après le schéma d'origine : générateur avec tube de sûreté, vapeur par le col oblique du tricol, tête de distillation sur le col central
       const it = [], poste = (x, b, liq, flip) => { const f = pc(b, x, 0, { liq, flip }), c = at(pc('chauffe_ballon'), 'nid', f, 'bas'), e = at(pc('elevateur'), 'dessus', c, 'bas'); it.push(e, c, f); return { f, c, e }; };
       const g = poste(-200, 'bicol', { niv: 0.5, coul: EAU }, true);
       const bg = pc('bouchon_boule', 46.5, -57, { rot: 37 }); it.push(bg);
       const m = poste(0, 'tricol', { niv: 0.46, niv2: 0.13, coul: MILIEU, coul2: '#e3b84f' }), b = m.f;
-      const cl = at(pc('tete_claisen'), 'bas', b, 'haut'), bt = at(pc('bouchon_boule'), 'bas', cl, 'haut');
-      const t75 = at(pc('tete_75'), 'bas', cl, 'cote'), bo = at(pc('bouchon', 0, 0, { sc: 0.8 }), 'bas', t75, 'haut', 0, 3), th = pc('thermometre', t75.x, t75.y - 33, { sc: 0.52 });
+      const t75 = at(pc('tete_75'), 'bas', b, 'haut'), bo = at(pc('bouchon', 0, 0, { sc: 0.8 }), 'bas', t75, 'haut', 0, 3), th = pc('thermometre', t75.x, t75.y - 33, { sc: 0.52 });
       const r = at(pc('refrigerant_droit', 0, 0, { rot: -74.8, sc: 0.86, flip: true, eau: true }), 'haut', t75, 'cote');
-      const al = at(pc('allonge_prise'), 'haut', r, 'bas', -1, 0), er = pc('erlen', al.x + 32, 64, { liq: { niv: 0.2, coul: EAU } }), ee = at(pc('elevateur'), 'dessus', er, 'bas');
-      it.push(ee, er, cl, bt, t75, th, bo, al, r, pc('tube_surete', -246.5, -57, { rot: -37 }), at(pc('tube_vapeur'), 'a', g.f, 'haut'));
+      const al = at(pc('allonge_prise', 0, 0, { sc: 0.74 }), 'haut', r, 'bas', -1, 0), er = pc('erlen', al.x + 32 * 0.74, 130, { liq: { niv: 0.2, coul: EAU } });
+      it.push(er, t75, th, bo, al, r, pc('tube_surete', -246.5, -57, { rot: -37 }), at(pc('tube_vapeur'), 'a', g.f, 'haut'));
       // potences : pinces 2 doigts (serrées) sur les ballons, pince 3 doigts (non serrée) sur le réfrigérant
       const pot = (x, h) => pc('potence', x + 33, 130, { h }), pi = (x, y, vers, ouv) => pc('pince', x, y, { bras: Math.abs(vers - x), ouv, flip: vers < x });
-      it.unshift(pot(-140, 260), pi(-140, -52, -200, 9), pot(-95, 260), pi(-95, -64, 0, 9), pot(250, 390), pi(250, -176, 294, 15));
+      it.unshift(pot(-140, 260), pi(-140, -52, -200, 9), pot(-95, 260), pi(-95, -64, 0, 9), pot(180, 270), pi(180, -61, 220, 15));
       const leg = (x1, y1, x2, y2, texte) => it.push({ id: M.nid(), t: 'legende', x1, y1, x2, y2, texte });
       leg(-184, -187, -360, -187, 'tube d’amenée de vapeur'); leg(-300, -127, -360, -127, 'tube de sûreté'); leg(-215, -52, -360, -52, 'pince 2 doigts (serrée)');
       leg(-215, 15, -360, 15, 'générateur de vapeur (eau)'); leg(-250, 50, -360, 50, 'chauffe-ballon'); leg(-250, 67, -360, 100, 'support élévateur');
-      leg(60, -300, 410, -300, 'thermomètre'); leg(90, -228, 410, -262, 'tête de distillation'); leg(270, -190, 410, -224, 'réfrigérant droit'); leg(367, -140, 410, -140, 'allonge à prise latérale'); leg(380, 52, 410, 52, 'distillat');
-      leg(250, -173, 236, -118, 'pince 3 doigts'); it.push({ id: M.nid(), t: 'texte', x: 146, y: -97, texte: '(non serrée)', taille: 15 }); leg(40, -136, 72, -80, 'tête de Claisen'); leg(28, 8, 72, 8, 'mélange à entraîner');
+      leg(0, -190, 340, -190, 'thermomètre'); leg(30, -107, 340, -152, 'tête de distillation'); leg(150, -84, 340, -114, 'réfrigérant droit'); leg(180, -66, 340, -76, 'pince 3 doigts (non serrée)');
+      leg(al.x + 26, al.y + 16, 340, -30, 'allonge à prise latérale'); leg(er.x + 15, 118, 340, 118, 'distillat'); leg(28, 8, 72, 8, 'mélange'); it.push({ id: M.nid(), t: 'texte', x: 78, y: 31, texte: 'à entraîner', taille: 15 });
       return it;
     } },
     dean_stark: { nom: 'Montage de Dean-Stark', f() {
